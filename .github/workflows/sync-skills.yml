@@ -1,0 +1,40 @@
+name: Sync skills from GitLab
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  # Lets a GitLab pipeline trigger an immediate sync after a skill changes.
+  repository_dispatch:
+    types: [sync-skills]
+  push:
+    branches: [main]
+    paths:
+      - skills-registry.json
+      - scripts/**
+      - .github/workflows/sync-skills.yml
+
+permissions:
+  contents: write
+
+concurrency: sync-skills
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/test.sh
+      - run: scripts/sync-skills.sh
+      - run: scripts/validate-skills.sh
+      - name: Commit synced skills
+        run: |
+          git add -A skills
+          if git diff --cached --quiet; then
+            echo "Skills already up to date."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Sync skills from GitLab"
+          git push

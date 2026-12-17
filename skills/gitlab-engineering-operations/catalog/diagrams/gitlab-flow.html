@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>geolab · GitLab Flow</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body><main>
+<header>
+<div class="eyebrow">geolab · Git Workflow Strategy</div>
+<h1>GitLab Flow</h1>
+<p>Flexible approach combining feature branch and Merge Request flow with environment branches, release branches, and issue tracking as needed.</p>
+<div class="meta"><span class="pill">environment-and-release-oriented</span><span class="pill">established</span><span class="pill">ID: gitlab-flow</span></div>
+</header>
+
+<section><h2>Graph workflow</h2>
+<div class="graph-wrap">
+<h3>Branch &amp; commit graph</h3>
+<div class="graph-legend">
+<span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>main</span>
+<span class="legend-item"><span class="legend-dot" style="background:#b91c1c"></span>feature/*</span>
+<span class="legend-item"><span class="legend-dot" style="background:#6c5ce7"></span>environment</span>
+</div>
+<div id="graph-gitlab-flow" data-graph='{"branches":[{"id":"main","name":"main","color":"#2563eb","y":0},{"id":"feature","name":"feature/*","color":"#b91c1c","y":1},{"id":"env","name":"staging → production","color":"#6c5ce7","y":2}],"commits":[{"id":"m1","branch":"main","x":0.15,"label":"main"},{"id":"f1","branch":"feature","x":0.35,"label":"feature"},{"id":"m2","branch":"main","x":0.55,"label":"merge → main"},{"id":"e1","branch":"env","x":0.70,"label":"promote → staging"},{"id":"e2","branch":"env","x":0.85,"label":"promote → production"},{"id":"m3","branch":"main","x":0.95,"label":"next feature"}],"merges":[{"from":"feature","to":"main","x":0.55},{"from":"main","to":"env","x":0.70}]}'></div>
+</div>
+<p class="graph-note">Changes merge to main, then promote through environment branches per the chosen promotion order.</p>
+</section>
+
+<details>
+<summary>Linear workflow</summary>
+<p class="note">A sequential workflow agents can follow. Project rules take precedence over this flow.</p>
+<ol class="flow"><li class="step"><span class="num">01</span><span>Create Work Item and acceptance criteria</span></li>
+<li class="step"><span class="num">02</span><span>Open feature/* branch</span></li>
+<li class="step"><span class="num">03</span><span>Code and test</span></li>
+<li class="step"><span class="num">04</span><span>MR + review + pipeline</span></li>
+<li class="step"><span class="num">05</span><span>Merge to main</span></li>
+<li class="step"><span class="num">06</span><span>Per selected model: staging → production promotion or tag/release</span></li>
+<li class="step"><span class="num">07</span><span>Environment verification and Work Item update</span></li></ol>
+</details>
+
+<section><h2>Working principles</h2><ul><li>Every change is associated with a Work Item.</li>
+<li>An MR is opened from a feature branch and pipeline/review checks are applied.</li>
+<li>In the simple model, changes are merged to main; if environment branches are used, changes move in a defined promotion order.</li>
+<li>Release branch/tag strategy is determined by the product's release policy.</li>
+<li>MR, pipeline, Work Item, and release links remain traceable.</li></ul></section>
+
+<div class="grid">
+<section class="good"><h2>Advantages</h2><ul><li>Naturally integrates with GitLab Issues/Work Items, MR, and CI/CD.</li>
+<li>Does not impose a single mandatory branch schema; adaptable to environment or release needs.</li>
+<li>Can provide traceability between development and deploy environments.</li></ul></section>
+<section class="bad"><h2>Disadvantages</h2><ul><li>No single universal branch schema, so team rules must be defined explicitly.</li>
+<li>Environment branches can cause drift between branches if misused.</li>
+<li>Teams may interpret differently if rules are unclear.</li></ul></section>
+</div>
+<div class="grid">
+<section><h2>Best for</h2><ul><li>GitLab-centric teams</li>
+<li>Projects with environment promotion or release branch needs</li>
+<li>Organizations that value Issue/MR/CI traceability</li></ul></section>
+<section><h2>Watch out</h2><ul><li>Explicitly choose per project whether to use environment branches.</li>
+<li>Document the promotion order and rollback path.</li>
+<li>Avoid using the GitLab Flow name with unclear rules.</li></ul></section>
+</div>
+<footer>geolab workflow catalog · gitlab-flow · This document is a strategy definition; repo policy and explicit user instructions take precedence.</footer>
+<script src="script.js"></script>
+</main></body></html>

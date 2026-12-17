@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>geolab · Feature Branch Workflow</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body><main>
+<header>
+<div class="eyebrow">geolab · Git Workflow Strategy</div>
+<h1>Feature Branch Workflow</h1>
+<p>General and adaptable model where a separate branch is opened for each feature, bug, or technical change. Does not by itself define a complete release strategy.</p>
+<div class="meta"><span class="pill">branch-per-change</span><span class="pill">common-pattern</span><span class="pill">ID: feature-branch</span></div>
+</header>
+
+<section><h2>Graph workflow</h2>
+<div class="graph-wrap">
+<h3>Branch &amp; commit graph</h3>
+<div class="graph-legend">
+<span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>target branch</span>
+<span class="legend-item"><span class="legend-dot" style="background:#b91c1c"></span>feature/*</span>
+</div>
+<div id="graph-feature-branch" data-graph='{"branches":[{"id":"target","name":"target branch","color":"#2563eb","y":0},{"id":"feature","name":"feature/*","color":"#b91c1c","y":1}],"commits":[{"id":"t1","branch":"target","x":0.15,"label":"target"},{"id":"f1","branch":"feature","x":0.35,"label":"feature work"},{"id":"t2","branch":"target","x":0.55,"label":"merge → target"},{"id":"f2","branch":"feature","x":0.75,"label":"feature 2"},{"id":"t3","branch":"target","x":0.90,"label":"merge → target"}],"merges":[{"from":"feature","to":"target","x":0.55},{"from":"feature","to":"target","x":0.90}]}'></div>
+</div>
+<p class="graph-note">Each change gets its own branch from the target branch and is merged back after review.</p>
+</section>
+
+<details>
+<summary>Linear workflow</summary>
+<p class="note">A sequential workflow agents can follow. Project rules take precedence over this flow.</p>
+<ol class="flow"><li class="step"><span class="num">01</span><span>Create Work Item</span></li>
+<li class="step"><span class="num">02</span><span>Update the target branch</span></li>
+<li class="step"><span class="num">03</span><span>Open feature/bug/fix branch</span></li>
+<li class="step"><span class="num">04</span><span>Develop and commit the change</span></li>
+<li class="step"><span class="num">05</span><span>Open MR</span></li>
+<li class="step"><span class="num">06</span><span>Review + CI</span></li>
+<li class="step"><span class="num">07</span><span>Merge to target branch</span></li>
+<li class="step"><span class="num">08</span><span>Clean up branch and close Work Item</span></li></ol>
+</details>
+
+<section><h2>Working principles</h2><ul><li>A clearly named branch is opened for each independent piece of work.</li>
+<li>The branch is kept up to date with its target branch.</li>
+<li>Changes are reviewed and tested via MR.</li>
+<li>Merge policy (merge commit, squash, or rebase) is applied per repo rules.</li>
+<li>The branch is deleted after merge; release policy is defined separately.</li></ul></section>
+
+<div class="grid">
+<section class="good"><h2>Advantages</h2><ul><li>Isolates changes from each other.</li>
+<li>Makes review and CI checks run per change.</li>
+<li>Adaptable to the team's own merge and release model.</li></ul></section>
+<section class="bad"><h2>Disadvantages</h2><ul><li>Long-lived branches cause merge conflicts and integration delays.</li>
+<li>Opening a branch alone does not define a release/deploy policy.</li>
+<li>Branch and MR overhead can be excessive for very small tasks.</li></ul></section>
+</div>
+<div class="grid">
+<section><h2>Best for</h2><ul><li>General-purpose teams</li>
+<li>Projects using MR-based code review</li>
+<li>Teams that define their own release strategy separately</li></ul></section>
+<section><h2>Watch out</h2><ul><li>Keep branch lifetime short.</li>
+<li>Document target branch and merge method in CONTRIBUTING/AGENTS instructions.</li>
+<li>Do not treat release/deploy steps as an automatic part of this model.</li></ul></section>
+</div>
+<footer>geolab workflow catalog · feature-branch · This document is a strategy definition; repo policy and explicit user instructions take precedence.</footer>
+<script src="script.js"></script>
+</main></body></html>

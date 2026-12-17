@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>geolab · Git Flow</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body><main>
+<header>
+<div class="eyebrow">geolab · Git Workflow Strategy</div>
+<h1>Git Flow</h1>
+<p>Long-lived main and develop branches separating feature, release, and hotfix branches; planned, release-oriented development model.</p>
+<div class="meta"><span class="pill">release-oriented</span><span class="pill">established</span><span class="pill">ID: git-flow</span></div>
+</header>
+
+<section><h2>Graph workflow</h2>
+<div class="graph-wrap">
+<h3>Branch &amp; commit graph</h3>
+<div class="graph-legend">
+<span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>main</span>
+<span class="legend-item"><span class="legend-dot" style="background:#15803d"></span>develop</span>
+<span class="legend-item"><span class="legend-dot" style="background:#b91c1c"></span>feature/*</span>
+<span class="legend-item"><span class="legend-dot" style="background:#6c5ce7"></span>release/*</span>
+<span class="legend-item"><span class="legend-dot" style="background:#e17055"></span>hotfix/*</span>
+</div>
+<div id="graph-git-flow" data-graph='{"branches":[{"id":"main","name":"main","color":"#2563eb","y":0},{"id":"develop","name":"develop","color":"#15803d","y":1},{"id":"feature","name":"feature/*","color":"#b91c1c","y":2},{"id":"release","name":"release/*","color":"#6c5ce7","y":3},{"id":"hotfix","name":"hotfix/*","color":"#e17055","y":4}],"commits":[{"id":"d1","branch":"develop","x":0.18,"label":"develop"},{"id":"f1","branch":"feature","x":0.30,"label":"feature"},{"id":"d2","branch":"develop","x":0.44,"label":"merge"},{"id":"r1","branch":"release","x":0.58,"label":"release"},{"id":"m1","branch":"main","x":0.70,"label":"release → main","tag":"v1.0"},{"id":"d3","branch":"develop","x":0.72,"label":"→ develop"},{"id":"h1","branch":"hotfix","x":0.86,"label":"hotfix"},{"id":"m2","branch":"main","x":0.94,"label":"hotfix → main"},{"id":"d4","branch":"develop","x":0.96,"label":"→ develop"}],"merges":[{"from":"feature","to":"develop","x":0.44},{"from":"release","to":"main","x":0.70},{"from":"release","to":"develop","x":0.72},{"from":"hotfix","to":"main","x":0.94},{"from":"hotfix","to":"develop","x":0.96}]}'></div>
+</div>
+<p class="graph-note">Feature/release/hotfix branches are short-lived; main and develop are long-lived integration lines.</p>
+</section>
+
+<details>
+<summary>Linear workflow</summary>
+<p class="note">A sequential workflow agents can follow. Project rules take precedence over this flow.</p>
+<ol class="flow"><li class="step"><span class="num">01</span><span>Feature request / Work Item</span></li>
+<li class="step"><span class="num">02</span><span>Open feature/* branch from develop</span></li>
+<li class="step"><span class="num">03</span><span>Develop and test</span></li>
+<li class="step"><span class="num">04</span><span>Merge Request: feature/* → develop</span></li>
+<li class="step"><span class="num">05</span><span>At release time: open release/* branch</span></li>
+<li class="step"><span class="num">06</span><span>Stabilization, changelog, and release verification</span></li>
+<li class="step"><span class="num">07</span><span>Merge Request: release/* → main and develop</span></li>
+<li class="step"><span class="num">08</span><span>Version tag + release on main</span></li>
+<li class="step"><span class="num">09</span><span>If hotfix needed: main → hotfix/* → main + develop</span></li></ol>
+</details>
+
+<section><h2>Working principles</h2><ul><li>main represents production-ready code.</li>
+<li>develop is the integration branch for the next release.</li>
+<li>feature/* branches are opened from develop and merged back to develop when complete.</li>
+<li>release/* branches are opened from develop for release freeze, final testing, and release preparation; when complete they are merged to main and develop.</li>
+<li>hotfix/* branches are opened from main; fixes are moved to main and develop.</li>
+<li>Version tags are placed on release commits on main.</li></ul></section>
+
+<div class="grid">
+<section class="good"><h2>Advantages</h2><ul><li>Clearly separates development, release preparation, and production code.</li>
+<li>Provides an understandable structure for multiple release lines and controlled release processes.</li>
+<li>Separates the hotfix flow from normal development.</li></ul></section>
+<section class="bad"><h2>Disadvantages</h2><ul><li>Creates management overhead with many long-lived branches.</li>
+<li>Can increase merge cost and conflict risk in products with frequent integration.</li>
+<li>Can be overly complex for small teams with continuous deployment.</li></ul></section>
+</div>
+<div class="grid">
+<section><h2>Best for</h2><ul><li>Products with a planned release calendar</li>
+<li>Multiple supported release lines</li>
+<li>Teams where release and hotfix separation matters</li></ul></section>
+<section><h2>Watch out</h2><ul><li>Clarify develop and main branch protections.</li>
+<li>Limit how long a release branch lives.</li>
+<li>Verify the same fix is ported back to develop.</li></ul></section>
+</div>
+<footer>geolab workflow catalog · git-flow · This document is a strategy definition; repo policy and explicit user instructions take precedence.</footer>
+<script src="script.js"></script>
+</main></body></html>

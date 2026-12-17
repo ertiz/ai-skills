@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>geolab · Forking Workflow</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body><main>
+<header>
+<div class="eyebrow">geolab · Git Workflow Strategy</div>
+<h1>Forking Workflow</h1>
+<p>Contribution model where contributors open branches in their own forks instead of the main repository and send Pull/Merge Requests to the upstream project.</p>
+<div class="meta"><span class="pill">distributed-contribution</span><span class="pill">established</span><span class="pill">ID: forking</span></div>
+</header>
+
+<section><h2>Graph workflow</h2>
+<div class="graph-wrap">
+<h3>Branch &amp; commit graph</h3>
+<div class="graph-legend">
+<span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>upstream main</span>
+<span class="legend-item"><span class="legend-dot" style="background:#b91c1c"></span>fork branch</span>
+</div>
+<div id="graph-forking" data-graph='{"branches":[{"id":"upstream","name":"upstream main","color":"#2563eb","y":0},{"id":"fork","name":"fork branch","color":"#b91c1c","y":1}],"commits":[{"id":"u1","branch":"upstream","x":0.15,"label":"upstream"},{"id":"f1","branch":"fork","x":0.35,"label":"work on fork"},{"id":"u2","branch":"upstream","x":0.55,"label":"PR merge → upstream"},{"id":"f2","branch":"fork","x":0.72,"label":"more work"},{"id":"u3","branch":"upstream","x":0.85,"label":"sync fork ← upstream"},{"id":"u4","branch":"upstream","x":0.95,"label":"upstream"}],"merges":[{"from":"fork","to":"upstream","x":0.55},{"from":"upstream","to":"fork","x":0.85}]}'></div>
+</div>
+<p class="graph-note">Contributors work on forks and send PRs to upstream; forks are periodically synced back from upstream.</p>
+</section>
+
+<details>
+<summary>Linear workflow</summary>
+<p class="note">A sequential workflow agents can follow. Project rules take precedence over this flow.</p>
+<ol class="flow"><li class="step"><span class="num">01</span><span>Fork the upstream repository</span></li>
+<li class="step"><span class="num">02</span><span>Clone the fork and add upstream remote</span></li>
+<li class="step"><span class="num">03</span><span>Update the upstream target branch</span></li>
+<li class="step"><span class="num">04</span><span>Open feature/* branch on the fork</span></li>
+<li class="step"><span class="num">05</span><span>Develop and test</span></li>
+<li class="step"><span class="num">06</span><span>Open fork → upstream MR/PR</span></li>
+<li class="step"><span class="num">07</span><span>Review + upstream CI</span></li>
+<li class="step"><span class="num">08</span><span>Merge to upstream</span></li>
+<li class="step"><span class="num">09</span><span>Sync the fork</span></li></ol>
+</details>
+
+<section><h2>Working principles</h2><ul><li>The upstream main repository is kept as the reference.</li>
+<li>Contributors create their own fork and add the upstream remote.</li>
+<li>Changes are made on short-lived branches in the fork.</li>
+<li>An MR/PR is opened from the fork branch to upstream.</li>
+<li>After review and upstream CI, the upstream target branch is merged.</li>
+<li>Contributors sync their fork with upstream.</li></ul></section>
+
+<div class="grid">
+<section class="good"><h2>Advantages</h2><ul><li>Enables contribution without direct write access to the main repository.</li>
+<li>Creates a security boundary for open source and external contributors.</li>
+<li>Allows contributors to manage their own workspaces.</li></ul></section>
+<section class="bad"><h2>Disadvantages</h2><ul><li>Upstream-fork synchronization creates extra work.</li>
+<li>CI, secret, and test environment access may be limited.</li>
+<li>Using forks for every change in internal teams creates unnecessary friction.</li></ul></section>
+</div>
+<div class="grid">
+<section><h2>Best for</h2><ul><li>Open source projects</li>
+<li>External contributors and consultants</li>
+<li>Teams with limited access to the main repository</li></ul></section>
+<section><h2>Watch out</h2><ul><li>Do not assume secret or production access in a fork.</li>
+<li>Document upstream sync and conflict resolution.</li>
+<li>Evaluate secret exposure risk in untrusted fork pipelines.</li></ul></section>
+</div>
+<footer>geolab workflow catalog · forking · This document is a strategy definition; repo policy and explicit user instructions take precedence.</footer>
+<script src="script.js"></script>
+</main></body></html>

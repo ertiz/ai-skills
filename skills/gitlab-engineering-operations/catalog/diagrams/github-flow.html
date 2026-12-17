@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>geolab · GitHub Flow</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body><main>
+<header>
+<div class="eyebrow">geolab · Git Workflow Strategy</div>
+<h1>GitHub Flow</h1>
+<p>Simple model with a single continuously deployable main branch, short-lived feature branches, and Pull/Merge Requests.</p>
+<div class="meta"><span class="pill">continuous-delivery</span><span class="pill">established</span><span class="pill">ID: github-flow</span></div>
+</header>
+
+<section><h2>Graph workflow</h2>
+<div class="graph-wrap">
+<h3>Branch &amp; commit graph</h3>
+<div class="graph-legend">
+<span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>main</span>
+<span class="legend-item"><span class="legend-dot" style="background:#b91c1c"></span>feature/*</span>
+</div>
+<div id="graph-github-flow" data-graph='{"branches":[{"id":"main","name":"main","color":"#2563eb","y":0},{"id":"feature","name":"feature/*","color":"#b91c1c","y":1}],"commits":[{"id":"m1","branch":"main","x":0.15,"label":"main"},{"id":"f1","branch":"feature","x":0.35,"label":"feature"},{"id":"m2","branch":"main","x":0.55,"label":"merge → deploy"},{"id":"f2","branch":"feature","x":0.75,"label":"feature 2"},{"id":"m3","branch":"main","x":0.90,"label":"merge → deploy"}],"merges":[{"from":"feature","to":"main","x":0.55},{"from":"feature","to":"main","x":0.90}]}'></div>
+</div>
+<p class="graph-note">Short-lived feature branches branch from and merge back to main; each merge is a deploy candidate.</p>
+</section>
+
+<details>
+<summary>Linear workflow</summary>
+<p class="note">A sequential workflow agents can follow. Project rules take precedence over this flow.</p>
+<ol class="flow"><li class="step"><span class="num">01</span><span>Create Work Item / select existing work</span></li>
+<li class="step"><span class="num">02</span><span>Keep main updated and open a short-lived feature/* branch</span></li>
+<li class="step"><span class="num">03</span><span>Develop the change in small commits</span></li>
+<li class="step"><span class="num">04</span><span>Push and open a Pull/Merge Request</span></li>
+<li class="step"><span class="num">05</span><span>Review + CI checks</span></li>
+<li class="step"><span class="num">06</span><span>Approve and merge to main</span></li>
+<li class="step"><span class="num">07</span><span>Main pipeline / deploy</span></li>
+<li class="step"><span class="num">08</span><span>Complete Work Item with verification evidence</span></li></ol>
+</details>
+
+<section><h2>Working principles</h2><ul><li>main is kept integrated and as deployable as possible at all times.</li>
+<li>A short-lived branch is opened from main for each piece of work.</li>
+<li>Changes are discussed via MR/PR, pass automated checks, and are approved.</li>
+<li>After merge, main is deployed or queued for deployment.</li>
+<li>A long-lived develop branch is not used by default.</li></ul></section>
+
+<div class="grid">
+<section class="good"><h2>Advantages</h2><ul><li>Simple and easy to learn.</li>
+<li>Encourages small, frequent, reviewable changes.</li>
+<li>Works well with CI/CD and continuous delivery.</li></ul></section>
+<section class="bad"><h2>Disadvantages</h2><ul><li>May need extra rules for release branches or parallel release support.</li>
+<li>Requires discipline to keep main always deployable.</li>
+<li>May need extra release control points for long test and certification processes.</li></ul></section>
+</div>
+<div class="grid">
+<section><h2>Best for</h2><ul><li>Web applications and SaaS</li>
+<li>Teams deploying frequently</li>
+<li>Small and medium-sized teams</li></ul></section>
+<section><h2>Watch out</h2><ul><li>Monitor the main pipeline after merge.</li>
+<li>Define feature flag usage and rollback procedure.</li>
+<li>Keep deploy authority separate from MR merge authority.</li></ul></section>
+</div>
+<footer>geolab workflow catalog · github-flow · This document is a strategy definition; repo policy and explicit user instructions take precedence.</footer>
+<script src="script.js"></script>
+</main></body></html>

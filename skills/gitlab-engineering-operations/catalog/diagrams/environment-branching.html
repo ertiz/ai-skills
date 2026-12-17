@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>geolab · Environment Branching</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body><main>
+<header>
+<div class="eyebrow">geolab · Git Workflow Strategy</div>
+<h1>Environment Branching</h1>
+<p>Model representing deploy environments (dev, staging, production) as separate branches. Uses a branch promotion approach; not necessary for every project.</p>
+<div class="meta"><span class="pill">deployment-oriented</span><span class="pill">common-pattern</span><span class="pill">ID: environment-branching</span></div>
+</header>
+
+<section><h2>Graph workflow</h2>
+<div class="graph-wrap">
+<h3>Branch &amp; commit graph</h3>
+<div class="graph-legend">
+<span class="legend-item"><span class="legend-dot" style="background:#b91c1c"></span>feature/*</span>
+<span class="legend-item"><span class="legend-dot" style="background:#6c5ce7"></span>dev</span>
+<span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>staging</span>
+<span class="legend-item"><span class="legend-dot" style="background:#15803d"></span>production</span>
+</div>
+<div id="graph-env-branching" data-graph='{"branches":[{"id":"feature","name":"feature/*","color":"#b91c1c","y":0},{"id":"dev","name":"dev","color":"#6c5ce7","y":1},{"id":"staging","name":"staging","color":"#2563eb","y":2},{"id":"prod","name":"production","color":"#15803d","y":3}],"commits":[{"id":"f1","branch":"feature","x":0.20,"label":"feature"},{"id":"d1","branch":"dev","x":0.35,"label":"merge → dev"},{"id":"s1","branch":"staging","x":0.52,"label":"promote → staging"},{"id":"p1","branch":"prod","x":0.72,"label":"promote → production"},{"id":"d2","branch":"dev","x":0.88,"label":"next feature"}],"merges":[{"from":"feature","to":"dev","x":0.35},{"from":"dev","to":"staging","x":0.52},{"from":"staging","to":"prod","x":0.72}]}'></div>
+</div>
+<p class="graph-note">Changes are promoted in order dev → staging → production, each gated by tests and approval.</p>
+</section>
+
+<details>
+<summary>Linear workflow</summary>
+<p class="note">A sequential workflow agents can follow. Project rules take precedence over this flow.</p>
+<ol class="flow"><li class="step"><span class="num">01</span><span>Develop on feature branch and open MR</span></li>
+<li class="step"><span class="num">02</span><span>Merge to dev/integration branch</span></li>
+<li class="step"><span class="num">03</span><span>Automated test on dev environment</span></li>
+<li class="step"><span class="num">04</span><span>Controlled promotion to staging branch/environment</span></li>
+<li class="step"><span class="num">05</span><span>Staging verification + approval</span></li>
+<li class="step"><span class="num">06</span><span>Promotion to production branch/environment</span></li>
+<li class="step"><span class="num">07</span><span>Production smoke test and release record</span></li></ol>
+</details>
+
+<section><h2>Working principles</h2><ul><li>The meaning and promotion order of environment branches are explicitly defined.</li>
+<li>Development changes are first taken to the integration environment.</li>
+<li>After testing and approval, the same change is moved to the next environment branch.</li>
+<li>When possible, the same commit/artifact is promoted; branch merging is not assumed mandatory.</li>
+<li>No direct or unauthorized push to the production branch.</li></ul></section>
+
+<div class="grid">
+<section class="good"><h2>Advantages</h2><ul><li>Makes code transfer between environments visible.</li>
+<li>Can make environment-based approval and pipeline triggers easy to model.</li>
+<li>Compatible with legacy or special systems using branch-based deployment.</li></ul></section>
+<section class="bad"><h2>Disadvantages</h2><ul><li>Branches can drift apart over time.</li>
+<li>Carrying the same change between environment branches can cause conflicts and errors.</li>
+<li>Code/artifact consistency is harder than with modern immutable artifact promotion.</li></ul></section>
+</div>
+<div class="grid">
+<section><h2>Best for</h2><ul><li>Existing systems managing environments via branches</li>
+<li>Organizations with separate environment approval chains</li>
+<li>Legacy deployment processes</li></ul></section>
+<section><h2>Watch out</h2><ul><li>When possible, promote the same build artifact between environments instead of branches.</li>
+<li>Regularly check environment branch drift.</li>
+<li>Put an explicit authority/approval gate for production promotion.</li></ul></section>
+</div>
+<footer>geolab workflow catalog · environment-branching · This document is a strategy definition; repo policy and explicit user instructions take precedence.</footer>
+<script src="script.js"></script>
+</main></body></html>

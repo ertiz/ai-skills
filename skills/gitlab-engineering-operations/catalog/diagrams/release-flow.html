@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>geolab · Release Flow</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body><main>
+<header>
+<div class="eyebrow">geolab · Git Workflow Strategy</div>
+<h1>Release Flow</h1>
+<p>Model that keeps development integration as continuous as possible while managing release candidates and production releases via release branches.</p>
+<div class="meta"><span class="pill">release-oriented</span><span class="pill">common-pattern</span><span class="pill">ID: release-flow</span></div>
+</header>
+
+<section><h2>Graph workflow</h2>
+<div class="graph-wrap">
+<h3>Branch &amp; commit graph</h3>
+<div class="graph-legend">
+<span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>main (dev line)</span>
+<span class="legend-item"><span class="legend-dot" style="background:#6c5ce7"></span>release/x.y</span>
+</div>
+<div id="graph-release-flow" data-graph='{"branches":[{"id":"main","name":"main (dev line)","color":"#2563eb","y":0},{"id":"release","name":"release/x.y","color":"#6c5ce7","y":1}],"commits":[{"id":"m1","branch":"main","x":0.15,"label":"main dev"},{"id":"r1","branch":"release","x":0.35,"label":"release/x.y"},{"id":"m2","branch":"main","x":0.50,"label":"new feature"},{"id":"r2","branch":"release","x":0.62,"label":"blocker fix"},{"id":"m3","branch":"main","x":0.64,"label":"fix ported"},{"id":"r3","branch":"release","x":0.78,"label":"tag + release","tag":"x.y"},{"id":"m4","branch":"main","x":0.90,"label":"main dev"}],"merges":[{"from":"main","to":"release","x":0.35},{"from":"release","to":"main","x":0.64}]}'></div>
+</div>
+<p class="graph-note">A release branch cuts from main for stabilization; blocker fixes flow back to main; the tag marks the release.</p>
+</section>
+
+<details>
+<summary>Linear workflow</summary>
+<p class="note">A sequential workflow agents can follow. Project rules take precedence over this flow.</p>
+<ol class="flow"><li class="step"><span class="num">01</span><span>Plan release milestone and scope</span></li>
+<li class="step"><span class="num">02</span><span>Merge features on the development line</span></li>
+<li class="step"><span class="num">03</span><span>Release freeze / scope cut</span></li>
+<li class="step"><span class="num">04</span><span>Open release/x.y branch</span></li>
+<li class="step"><span class="num">05</span><span>Stabilization + regression + pipeline</span></li>
+<li class="step"><span class="num">06</span><span>Apply release blocker fixes and port back to main line</span></li>
+<li class="step"><span class="num">07</span><span>Create tag + release record</span></li>
+<li class="step"><span class="num">08</span><span>Verify maintenance/hotfix patches on the release line</span></li></ol>
+</details>
+
+<section><h2>Working principles</h2><ul><li>The main development line is used for daily integration.</li>
+<li>A release/x.y branch is created when release scope is determined.</li>
+<li>Only release blocker, documentation, and release preparation changes are accepted on the release branch.</li>
+<li>New features continue on the main development line.</li>
+<li>Necessary fixes on the release branch are ported back to the main line.</li>
+<li>Tag and release record are linked to the verified release commit.</li></ul></section>
+
+<div class="grid">
+<section class="good"><h2>Advantages</h2><ul><li>Can manage testing and stabilization of multiple releases in parallel.</li>
+<li>Provides a controlled verification area for release candidates.</li>
+<li>Compatible with product release schedules and maintenance processes.</li></ul></section>
+<section class="bad"><h2>Disadvantages</h2><ul><li>Requires carrying fixes between release branches and preventing version drift.</li>
+<li>Long release stabilization creates integration overhead.</li>
+<li>Boundaries with Git Flow must be clarified by the team.</li></ul></section>
+</div>
+<div class="grid">
+<section><h2>Best for</h2><ul><li>Products releasing regularly</li>
+<li>Mobile/desktop or packaged software</li>
+<li>Teams needing parallel development and release stabilization</li></ul></section>
+<section><h2>Watch out</h2><ul><li>Do not take new features into the release branch.</li>
+<li>Define fix backport/forward-port policy.</li>
+<li>Clearly record which branch supports which release.</li></ul></section>
+</div>
+<footer>geolab workflow catalog · release-flow · This document is a strategy definition; repo policy and explicit user instructions take precedence.</footer>
+<script src="script.js"></script>
+</main></body></html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>geolab · Scaled Trunk-Based Development</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body><main>
+<header>
+<div class="eyebrow">geolab · Git Workflow Strategy</div>
+<h1>Scaled Trunk-Based Development</h1>
+<p>Approach that scales Trunk-Based Development principles to multi-team and large codebases, using short-lived branches, feature flags, release trains, and strong automation.</p>
+<div class="meta"><span class="pill">large-team-continuous-integration</span><span class="pill">established-variant</span><span class="pill">ID: scaled-trunk-based</span></div>
+</header>
+
+<section><h2>Graph workflow</h2>
+<div class="graph-wrap">
+<h3>Branch &amp; commit graph</h3>
+<div class="graph-legend">
+<span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>trunk / main</span>
+<span class="legend-item"><span class="legend-dot" style="background:#b91c1c"></span>team short-lived branch</span>
+</div>
+<div id="graph-scaled-trunk" data-graph='{"branches":[{"id":"main","name":"trunk / main","color":"#2563eb","y":0},{"id":"team1","name":"team A branch","color":"#b91c1c","y":1},{"id":"team2","name":"team B branch","color":"#6c5ce7","y":2}],"commits":[{"id":"c1","branch":"main","x":0.10,"label":"trunk"},{"id":"a1","branch":"team1","x":0.25,"label":"team A"},{"id":"c2","branch":"main","x":0.38,"label":"merge A"},{"id":"b1","branch":"team2","x":0.52,"label":"team B"},{"id":"c3","branch":"main","x":0.65,"label":"merge B"},{"id":"a2","branch":"team1","x":0.78,"label":"team A"},{"id":"c4","branch":"main","x":0.88,"label":"merge A"},{"id":"c5","branch":"main","x":0.96,"label":"trunk"}],"merges":[{"from":"team1","to":"main","x":0.38},{"from":"team2","to":"main","x":0.65},{"from":"team1","to":"main","x":0.88}]}'></div>
+</div>
+<p class="graph-note">Multiple teams integrate short-lived branches to trunk frequently, each gated by CI and ownership checks.</p>
+</section>
+
+<details>
+<summary>Linear workflow</summary>
+<p class="note">A sequential workflow agents can follow. Project rules take precedence over this flow.</p>
+<ol class="flow"><li class="step"><span class="num">01</span><span>Divide team goals and Work Items</span></li>
+<li class="step"><span class="num">02</span><span>Update trunk/main</span></li>
+<li class="step"><span class="num">03</span><span>Very short-lived branch or direct change</span></li>
+<li class="step"><span class="num">04</span><span>Small backward-compatible commit + test</span></li>
+<li class="step"><span class="num">05</span><span>Automated review/CI and ownership checks</span></li>
+<li class="step"><span class="num">06</span><span>Integrate frequently to trunk</span></li>
+<li class="step"><span class="num">07</span><span>Integration under feature flag</span></li>
+<li class="step"><span class="num">08</span><span>Release train / canary / staged rollout</span></li>
+<li class="step"><span class="num">09</span><span>Verify with telemetry and close flag/Work Item debt</span></li></ol>
+</details>
+
+<section><h2>Working principles</h2><ul><li>Shared trunk is the main integration line.</li>
+<li>Teams integrate small, backward-compatible changes frequently.</li>
+<li>Branches are short-lived; feature flags are used instead of long isolation.</li>
+<li>CODEOWNERS, service ownership, and automated quality gates are applied.</li>
+<li>Release train or controlled rollout can be planned independently of trunk integration.</li>
+<li>A broken trunk is fixed quickly or reverted.</li></ul></section>
+
+<div class="grid">
+<section class="good"><h2>Advantages</h2><ul><li>Helps keep integration continuous in large teams.</li>
+<li>Supports teams working in parallel with feature flags and small integrations.</li>
+<li>Scalable with release trains and automated quality gates.</li></ul></section>
+<section class="bad"><h2>Disadvantages</h2><ul><li>Requires advanced CI, test automation, observability, and feature flag management.</li>
+<li>Flag debt and coordination costs can arise.</li>
+<li>Risk on trunk grows if architectural boundaries and team ownership are weak.</li></ul></section>
+</div>
+<div class="grid">
+<section><h2>Best for</h2><ul><li>Large engineering organizations</li>
+<li>Multi-team monorepos or large service ecosystems</li>
+<li>Companies with strong automation and feature flag infrastructure</li></ul></section>
+<section><h2>Watch out</h2><ul><li>Define feature flag owner and removal date.</li>
+<li>Define service/team ownership via CODEOWNERS and catalogs.</li>
+<li>Document the release train as a process separate from the branch model.</li></ul></section>
+</div>
+<footer>geolab workflow catalog · scaled-trunk-based · This document is a strategy definition; repo policy and explicit user instructions take precedence.</footer>
+<script src="script.js"></script>
+</main></body></html>

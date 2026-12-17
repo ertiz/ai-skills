@@ -1,0 +1,472 @@
+{
+  "schema_version": "1.0.0",
+  "product": "geolab",
+  "title": "Git Workflow Strategy Catalog",
+  "description": "Agent-readable catalog of ten commonly used Git workflow models and variants. These are patterns, not an exhaustive or mutually exclusive standards list.",
+  "selection_policy": {
+    "default_installation": "none",
+    "first_run_behavior": "Explain that a workflow can optionally be configured; do not install or select one automatically.",
+    "user_consent": "A workflow is installed only after explicit user selection and confirmation.",
+    "repository_precedence": "Project-local workflow configuration overrides global configuration. If neither exists, inspect repository instructions and ask before assuming a strategy.",
+    "no_implicit_migration": "Changing the selected strategy does not automatically rename branches, move commits, rewrite history, change protections, or alter GitLab settings.",
+    "catalog_is_advisory": "The selected workflow must be adapted to repository policy and existing branch history."
+  },
+  "strategies": [
+    {
+      "id": "git-flow",
+      "name": "Git Flow",
+      "category": "release-oriented",
+      "maturity": "established",
+      "description": "Long-lived main and develop branches separating feature, release, and hotfix branches; planned, release-oriented development model.",
+      "advantages": [
+        "Clearly separates development, release preparation, and production code.",
+        "Provides an understandable structure for multiple release lines and controlled release processes.",
+        "Separates the hotfix flow from normal development."
+      ],
+      "disadvantages": [
+        "Creates management overhead with many long-lived branches.",
+        "Can increase merge cost and conflict risk in products with frequent integration.",
+        "Can be overly complex for small teams with continuous deployment."
+      ],
+      "working_principles": [
+        "main represents production-ready code.",
+        "develop is the integration branch for the next release.",
+        "feature/* branches are opened from develop and merged back to develop when complete.",
+        "release/* branches are opened from develop for release freeze, final testing, and release preparation; when complete they are merged to main and develop.",
+        "hotfix/* branches are opened from main; fixes are moved to main and develop.",
+        "Version tags are placed on release commits on main."
+      ],
+      "linear_flow": [
+        "Feature request / Work Item",
+        "Open feature/* branch from develop",
+        "Develop and test",
+        "Merge Request: feature/* → develop",
+        "At release time: open release/* branch",
+        "Stabilization, changelog, and release verification",
+        "Merge Request: release/* → main and develop",
+        "Version tag + release on main",
+        "If hotfix needed: main → hotfix/* → main + develop"
+      ],
+      "best_for": [
+        "Products with a planned release calendar",
+        "Multiple supported release lines",
+        "Teams where release and hotfix separation matters"
+      ],
+      "watch_out": [
+        "Clarify develop and main branch protections.",
+        "Limit how long a release branch lives.",
+        "Verify the same fix is ported back to develop."
+      ],
+      "diagram_file": "diagrams/git-flow.html"
+    },
+    {
+      "id": "github-flow",
+      "name": "GitHub Flow",
+      "category": "continuous-delivery",
+      "maturity": "established",
+      "description": "Simple model with a single continuously deployable main branch, short-lived feature branches, and Pull/Merge Requests.",
+      "advantages": [
+        "Simple and easy to learn.",
+        "Encourages small, frequent, reviewable changes.",
+        "Works well with CI/CD and continuous delivery."
+      ],
+      "disadvantages": [
+        "May need extra rules for release branches or parallel release support.",
+        "Requires discipline to keep main always deployable.",
+        "May need extra release control points for long test and certification processes."
+      ],
+      "working_principles": [
+        "main is kept integrated and as deployable as possible at all times.",
+        "A short-lived branch is opened from main for each piece of work.",
+        "Changes are discussed via MR/PR, pass automated checks, and are approved.",
+        "After merge, main is deployed or queued for deployment.",
+        "A long-lived develop branch is not used by default."
+      ],
+      "linear_flow": [
+        "Create Work Item / select existing work",
+        "Keep main updated and open a short-lived feature/* branch",
+        "Develop the change in small commits",
+        "Push and open a Pull/Merge Request",
+        "Review + CI checks",
+        "Approve and merge to main",
+        "Main pipeline / deploy",
+        "Complete Work Item with verification evidence"
+      ],
+      "best_for": [
+        "Web applications and SaaS",
+        "Teams deploying frequently",
+        "Small and medium-sized teams"
+      ],
+      "watch_out": [
+        "Monitor the main pipeline after merge.",
+        "Define feature flag usage and rollback procedure.",
+        "Keep deploy authority separate from MR merge authority."
+      ],
+      "diagram_file": "diagrams/github-flow.html"
+    },
+    {
+      "id": "gitlab-flow",
+      "name": "GitLab Flow",
+      "category": "environment-and-release-oriented",
+      "maturity": "established",
+      "description": "Flexible approach combining feature branch and Merge Request flow with environment branches, release branches, and issue tracking as needed.",
+      "advantages": [
+        "Naturally integrates with GitLab Issues/Work Items, MR, and CI/CD.",
+        "Does not impose a single mandatory branch schema; adaptable to environment or release needs.",
+        "Can provide traceability between development and deploy environments."
+      ],
+      "disadvantages": [
+        "No single universal branch schema, so team rules must be defined explicitly.",
+        "Environment branches can cause drift between branches if misused.",
+        "Teams may interpret differently if rules are unclear."
+      ],
+      "working_principles": [
+        "Every change is associated with a Work Item.",
+        "An MR is opened from a feature branch and pipeline/review checks are applied.",
+        "In the simple model, changes are merged to main; if environment branches are used, changes move in a defined promotion order.",
+        "Release branch/tag strategy is determined by the product's release policy.",
+        "MR, pipeline, Work Item, and release links remain traceable."
+      ],
+      "linear_flow": [
+        "Create Work Item and acceptance criteria",
+        "Open feature/* branch",
+        "Code and test",
+        "MR + review + pipeline",
+        "Merge to main",
+        "Per selected model: staging → production promotion or tag/release",
+        "Environment verification and Work Item update"
+      ],
+      "best_for": [
+        "GitLab-centric teams",
+        "Projects with environment promotion or release branch needs",
+        "Organizations that value Issue/MR/CI traceability"
+      ],
+      "watch_out": [
+        "Explicitly choose per project whether to use environment branches.",
+        "Document the promotion order and rollback path.",
+        "Avoid using the GitLab Flow name with unclear rules."
+      ],
+      "diagram_file": "diagrams/gitlab-flow.html"
+    },
+    {
+      "id": "trunk-based",
+      "name": "Trunk-Based Development",
+      "category": "continuous-integration",
+      "maturity": "established",
+      "description": "Model where developers integrate very frequently with small changes into a single main integration branch, avoiding long-lived feature branches.",
+      "advantages": [
+        "Reduces integration delay and long-lived branch conflict risk.",
+        "Provides continuous integration and fast feedback.",
+        "Small changes make debugging and rollback easier."
+      ],
+      "disadvantages": [
+        "Requires strong automated testing, fast CI, and discipline.",
+        "Feature flags may be needed to safely hide incomplete features.",
+        "Trunk can become unstable with weak test infrastructure."
+      ],
+      "working_principles": [
+        "A single main branch is the common integration point.",
+        "Changes are integrated frequently directly or via very short-lived branches.",
+        "Branches typically live less than a day; the team sets its own limit.",
+        "Incomplete features are hidden with feature flags or backward-compatible intermediate steps.",
+        "If trunk breaks, the priority is fast fix or revert."
+      ],
+      "linear_flow": [
+        "Select Work Item and break into small parts",
+        "Update main",
+        "Commit directly or open a short-lived branch",
+        "Apply and test the small change",
+        "Fast review/CI",
+        "Integrate frequently to main",
+        "Verify trunk pipeline result",
+        "Feature-flag-controlled opening / deploy",
+        "Update Work Item and technical debt records"
+      ],
+      "best_for": [
+        "Teams with mature CI/test infrastructure",
+        "Products with frequent integration and deployment",
+        "Multi-developer shared codebases"
+      ],
+      "watch_out": [
+        "Keep CI time short and manage flaky tests.",
+        "Open feature flag lifecycle and cleanup tasks.",
+        "Prioritize repair over new work when trunk breaks."
+      ],
+      "diagram_file": "diagrams/trunk-based.html"
+    },
+    {
+      "id": "feature-branch",
+      "name": "Feature Branch Workflow",
+      "category": "branch-per-change",
+      "maturity": "common-pattern",
+      "description": "General and adaptable model where a separate branch is opened for each feature, bug, or technical change. Does not by itself define a complete release strategy.",
+      "advantages": [
+        "Isolates changes from each other.",
+        "Makes review and CI checks run per change.",
+        "Adaptable to the team's own merge and release model."
+      ],
+      "disadvantages": [
+        "Long-lived branches cause merge conflicts and integration delays.",
+        "Opening a branch alone does not define a release/deploy policy.",
+        "Branch and MR overhead can be excessive for very small tasks."
+      ],
+      "working_principles": [
+        "A clearly named branch is opened for each independent piece of work.",
+        "The branch is kept up to date with its target branch.",
+        "Changes are reviewed and tested via MR.",
+        "Merge policy (merge commit, squash, or rebase) is applied per repo rules.",
+        "The branch is deleted after merge; release policy is defined separately."
+      ],
+      "linear_flow": [
+        "Create Work Item",
+        "Update the target branch",
+        "Open feature/bug/fix branch",
+        "Develop and commit the change",
+        "Open MR",
+        "Review + CI",
+        "Merge to target branch",
+        "Clean up branch and close Work Item"
+      ],
+      "best_for": [
+        "General-purpose teams",
+        "Projects using MR-based code review",
+        "Teams that define their own release strategy separately"
+      ],
+      "watch_out": [
+        "Keep branch lifetime short.",
+        "Document target branch and merge method in CONTRIBUTING/AGENTS instructions.",
+        "Do not treat release/deploy steps as an automatic part of this model."
+      ],
+      "diagram_file": "diagrams/feature-branch.html"
+    },
+    {
+      "id": "forking",
+      "name": "Forking Workflow",
+      "category": "distributed-contribution",
+      "maturity": "established",
+      "description": "Contribution model where contributors open branches in their own forks instead of the main repository and send Pull/Merge Requests to the upstream project.",
+      "advantages": [
+        "Enables contribution without direct write access to the main repository.",
+        "Creates a security boundary for open source and external contributors.",
+        "Allows contributors to manage their own workspaces."
+      ],
+      "disadvantages": [
+        "Upstream-fork synchronization creates extra work.",
+        "CI, secret, and test environment access may be limited.",
+        "Using forks for every change in internal teams creates unnecessary friction."
+      ],
+      "working_principles": [
+        "The upstream main repository is kept as the reference.",
+        "Contributors create their own fork and add the upstream remote.",
+        "Changes are made on short-lived branches in the fork.",
+        "An MR/PR is opened from the fork branch to upstream.",
+        "After review and upstream CI, the upstream target branch is merged.",
+        "Contributors sync their fork with upstream."
+      ],
+      "linear_flow": [
+        "Fork the upstream repository",
+        "Clone the fork and add upstream remote",
+        "Update the upstream target branch",
+        "Open feature/* branch on the fork",
+        "Develop and test",
+        "Open fork → upstream MR/PR",
+        "Review + upstream CI",
+        "Merge to upstream",
+        "Sync the fork"
+      ],
+      "best_for": [
+        "Open source projects",
+        "External contributors and consultants",
+        "Teams with limited access to the main repository"
+      ],
+      "watch_out": [
+        "Do not assume secret or production access in a fork.",
+        "Document upstream sync and conflict resolution.",
+        "Evaluate secret exposure risk in untrusted fork pipelines."
+      ],
+      "diagram_file": "diagrams/forking-workflow.html"
+    },
+    {
+      "id": "oneflow",
+      "name": "OneFlow",
+      "category": "simplified-release-oriented",
+      "maturity": "community-pattern",
+      "description": "Simplified branching approach alternative to Git Flow, aiming to keep feature and release work simpler around a single main development branch.",
+      "advantages": [
+        "Targets fewer long-lived branches and fewer re-merges than Git Flow.",
+        "Can provide an understandable flow with feature branches and release labels.",
+        "Makes release preparation manageable from the main integration line."
+      ],
+      "disadvantages": [
+        "Implementation details vary between teams; there is no single universal OneFlow standard.",
+        "Extra rules are needed when multiple supported release lines exist.",
+        "Keeping the main branch integration-ready requires discipline."
+      ],
+      "working_principles": [
+        "A single main development branch is the center.",
+        "Feature branches are opened from this main branch and merged back.",
+        "A short-lived release branch or release tag is used for release when needed.",
+        "Hotfix and maintenance strategy is defined separately per the product's release support.",
+        "The OneFlow variant in use is stated explicitly in repository documentation."
+      ],
+      "linear_flow": [
+        "Create Work Item",
+        "Update the main branch",
+        "Open feature/* branch",
+        "Develop + test",
+        "Merge to main branch via MR",
+        "Validation for release candidate and short-lived release branch if needed",
+        "Version tag + release",
+        "Re-integrate hotfix/maintenance change into the main line"
+      ],
+      "best_for": [
+        "Teams finding Git Flow heavy but wanting release discipline",
+        "Medium-complexity products",
+        "Projects needing a simple release branch"
+      ],
+      "watch_out": [
+        "Document which OneFlow variant is in use.",
+        "Define hotfix and multi-release-line policy separately.",
+        "Do not confuse the model with Git Flow."
+      ],
+      "diagram_file": "diagrams/oneflow.html"
+    },
+    {
+      "id": "release-flow",
+      "name": "Release Flow",
+      "category": "release-oriented",
+      "maturity": "common-pattern",
+      "description": "Model that keeps development integration as continuous as possible while managing release candidates and production releases via release branches.",
+      "advantages": [
+        "Can manage testing and stabilization of multiple releases in parallel.",
+        "Provides a controlled verification area for release candidates.",
+        "Compatible with product release schedules and maintenance processes."
+      ],
+      "disadvantages": [
+        "Requires carrying fixes between release branches and preventing version drift.",
+        "Long release stabilization creates integration overhead.",
+        "Boundaries with Git Flow must be clarified by the team."
+      ],
+      "working_principles": [
+        "The main development line is used for daily integration.",
+        "A release/x.y branch is created when release scope is determined.",
+        "Only release blocker, documentation, and release preparation changes are accepted on the release branch.",
+        "New features continue on the main development line.",
+        "Necessary fixes on the release branch are ported back to the main line.",
+        "Tag and release record are linked to the verified release commit."
+      ],
+      "linear_flow": [
+        "Plan release milestone and scope",
+        "Merge features on the development line",
+        "Release freeze / scope cut",
+        "Open release/x.y branch",
+        "Stabilization + regression + pipeline",
+        "Apply release blocker fixes and port back to main line",
+        "Create tag + release record",
+        "Verify maintenance/hotfix patches on the release line"
+      ],
+      "best_for": [
+        "Products releasing regularly",
+        "Mobile/desktop or packaged software",
+        "Teams needing parallel development and release stabilization"
+      ],
+      "watch_out": [
+        "Do not take new features into the release branch.",
+        "Define fix backport/forward-port policy.",
+        "Clearly record which branch supports which release."
+      ],
+      "diagram_file": "diagrams/release-flow.html"
+    },
+    {
+      "id": "environment-branching",
+      "name": "Environment Branching",
+      "category": "deployment-oriented",
+      "maturity": "common-pattern",
+      "description": "Model representing deploy environments (dev, staging, production) as separate branches. Uses a branch promotion approach; not necessary for every project.",
+      "advantages": [
+        "Makes code transfer between environments visible.",
+        "Can make environment-based approval and pipeline triggers easy to model.",
+        "Compatible with legacy or special systems using branch-based deployment."
+      ],
+      "disadvantages": [
+        "Branches can drift apart over time.",
+        "Carrying the same change between environment branches can cause conflicts and errors.",
+        "Code/artifact consistency is harder than with modern immutable artifact promotion."
+      ],
+      "working_principles": [
+        "The meaning and promotion order of environment branches are explicitly defined.",
+        "Development changes are first taken to the integration environment.",
+        "After testing and approval, the same change is moved to the next environment branch.",
+        "When possible, the same commit/artifact is promoted; branch merging is not assumed mandatory.",
+        "No direct or unauthorized push to the production branch."
+      ],
+      "linear_flow": [
+        "Develop on feature branch and open MR",
+        "Merge to dev/integration branch",
+        "Automated test on dev environment",
+        "Controlled promotion to staging branch/environment",
+        "Staging verification + approval",
+        "Promotion to production branch/environment",
+        "Production smoke test and release record"
+      ],
+      "best_for": [
+        "Existing systems managing environments via branches",
+        "Organizations with separate environment approval chains",
+        "Legacy deployment processes"
+      ],
+      "watch_out": [
+        "When possible, promote the same build artifact between environments instead of branches.",
+        "Regularly check environment branch drift.",
+        "Put an explicit authority/approval gate for production promotion."
+      ],
+      "diagram_file": "diagrams/environment-branching.html"
+    },
+    {
+      "id": "scaled-trunk-based",
+      "name": "Scaled Trunk-Based Development",
+      "category": "large-team-continuous-integration",
+      "maturity": "established-variant",
+      "description": "Approach that scales Trunk-Based Development principles to multi-team and large codebases, using short-lived branches, feature flags, release trains, and strong automation.",
+      "advantages": [
+        "Helps keep integration continuous in large teams.",
+        "Supports teams working in parallel with feature flags and small integrations.",
+        "Scalable with release trains and automated quality gates."
+      ],
+      "disadvantages": [
+        "Requires advanced CI, test automation, observability, and feature flag management.",
+        "Flag debt and coordination costs can arise.",
+        "Risk on trunk grows if architectural boundaries and team ownership are weak."
+      ],
+      "working_principles": [
+        "Shared trunk is the main integration line.",
+        "Teams integrate small, backward-compatible changes frequently.",
+        "Branches are short-lived; feature flags are used instead of long isolation.",
+        "CODEOWNERS, service ownership, and automated quality gates are applied.",
+        "Release train or controlled rollout can be planned independently of trunk integration.",
+        "A broken trunk is fixed quickly or reverted."
+      ],
+      "linear_flow": [
+        "Divide team goals and Work Items",
+        "Update trunk/main",
+        "Very short-lived branch or direct change",
+        "Small backward-compatible commit + test",
+        "Automated review/CI and ownership checks",
+        "Integrate frequently to trunk",
+        "Integration under feature flag",
+        "Release train / canary / staged rollout",
+        "Verify with telemetry and close flag/Work Item debt"
+      ],
+      "best_for": [
+        "Large engineering organizations",
+        "Multi-team monorepos or large service ecosystems",
+        "Companies with strong automation and feature flag infrastructure"
+      ],
+      "watch_out": [
+        "Define feature flag owner and removal date.",
+        "Define service/team ownership via CODEOWNERS and catalogs.",
+        "Document the release train as a process separate from the branch model."
+      ],
+      "diagram_file": "diagrams/scaled-trunk-based.html"
+    }
+  ]
+}

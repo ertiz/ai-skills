@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>geolab · OneFlow</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body><main>
+<header>
+<div class="eyebrow">geolab · Git Workflow Strategy</div>
+<h1>OneFlow</h1>
+<p>Simplified branching approach alternative to Git Flow, aiming to keep feature and release work simpler around a single main development branch.</p>
+<div class="meta"><span class="pill">simplified-release-oriented</span><span class="pill">community-pattern</span><span class="pill">ID: oneflow</span></div>
+</header>
+
+<section><h2>Graph workflow</h2>
+<div class="graph-wrap">
+<h3>Branch &amp; commit graph</h3>
+<div class="graph-legend">
+<span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>main</span>
+<span class="legend-item"><span class="legend-dot" style="background:#b91c1c"></span>feature/*</span>
+<span class="legend-item"><span class="legend-dot" style="background:#6c5ce7"></span>release/*</span>
+</div>
+<div id="graph-oneflow" data-graph='{"branches":[{"id":"main","name":"main","color":"#2563eb","y":0},{"id":"feature","name":"feature/*","color":"#b91c1c","y":1},{"id":"release","name":"release/*","color":"#6c5ce7","y":2}],"commits":[{"id":"m1","branch":"main","x":0.15,"label":"main"},{"id":"f1","branch":"feature","x":0.35,"label":"feature"},{"id":"m2","branch":"main","x":0.50,"label":"merge → main"},{"id":"r1","branch":"release","x":0.68,"label":"release cand."},{"id":"m3","branch":"main","x":0.78,"label":"tag + release","tag":"v1.0"},{"id":"f2","branch":"feature","x":0.88,"label":"feature 2"},{"id":"m4","branch":"main","x":0.95,"label":"merge → main"}],"merges":[{"from":"feature","to":"main","x":0.50},{"from":"release","to":"main","x":0.78},{"from":"feature","to":"main","x":0.95}]}'></div>
+</div>
+<p class="graph-note">Feature branches merge to main; an optional short-lived release branch produces the tag before merging back.</p>
+</section>
+
+<details>
+<summary>Linear workflow</summary>
+<p class="note">A sequential workflow agents can follow. Project rules take precedence over this flow.</p>
+<ol class="flow"><li class="step"><span class="num">01</span><span>Create Work Item</span></li>
+<li class="step"><span class="num">02</span><span>Update the main branch</span></li>
+<li class="step"><span class="num">03</span><span>Open feature/* branch</span></li>
+<li class="step"><span class="num">04</span><span>Develop + test</span></li>
+<li class="step"><span class="num">05</span><span>Merge to main branch via MR</span></li>
+<li class="step"><span class="num">06</span><span>Validation for release candidate and short-lived release branch if needed</span></li>
+<li class="step"><span class="num">07</span><span>Version tag + release</span></li>
+<li class="step"><span class="num">08</span><span>Re-integrate hotfix/maintenance change into the main line</span></li></ol>
+</details>
+
+<section><h2>Working principles</h2><ul><li>A single main development branch is the center.</li>
+<li>Feature branches are opened from this main branch and merged back.</li>
+<li>A short-lived release branch or release tag is used for release when needed.</li>
+<li>Hotfix and maintenance strategy is defined separately per the product's release support.</li>
+<li>The OneFlow variant in use is stated explicitly in repository documentation.</li></ul></section>
+
+<div class="grid">
+<section class="good"><h2>Advantages</h2><ul><li>Targets fewer long-lived branches and fewer re-merges than Git Flow.</li>
+<li>Can provide an understandable flow with feature branches and release labels.</li>
+<li>Makes release preparation manageable from the main integration line.</li></ul></section>
+<section class="bad"><h2>Disadvantages</h2><ul><li>Implementation details vary between teams; there is no single universal OneFlow standard.</li>
+<li>Extra rules are needed when multiple supported release lines exist.</li>
+<li>Keeping the main branch integration-ready requires discipline.</li></ul></section>
+</div>
+<div class="grid">
+<section><h2>Best for</h2><ul><li>Teams finding Git Flow heavy but wanting release discipline</li>
+<li>Medium-complexity products</li>
+<li>Projects needing a simple release branch</li></ul></section>
+<section><h2>Watch out</h2><ul><li>Document which OneFlow variant is in use.</li>
+<li>Define hotfix and multi-release-line policy separately.</li>
+<li>Do not confuse the model with Git Flow.</li></ul></section>
+</div>
+<footer>geolab workflow catalog · oneflow · This document is a strategy definition; repo policy and explicit user instructions take precedence.</footer>
+<script src="script.js"></script>
+</main></body></html>

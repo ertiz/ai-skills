@@ -1,0 +1,16 @@
+{
+  "skills": [
+    {
+      "id": "gitlab-engineering-operations",
+      "name": "GitLab Engineering Operations",
+      "description": "GitLab operations for coding agents through the glab CLI: work items, milestones, merge requests, CI/CD pipeline monitoring, failure triage, and Git workflow strategies.",
+      "source": "https://gitlab.com/ertiz/gitlab-engineering-operations.git",
+      "branch": "main",
+      "source_path": ".",
+      "destination": "skills/gitlab-engineering-operations",
+      "category": "Development & Engineering",
+      "enabled": true,
+      "exclude": [".geolab"]
+    }
+  ]
+}
