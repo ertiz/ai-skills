@@ -108,6 +108,22 @@ Closing follows the item first, then the project. An item's own closing rule (fo
 
 With management off, agents do not create, update, or close work items unless asked in the current task; they list in their final report what they would have filed.
 
+### /geolab:wiki — Wiki documentation
+
+In a project where geolab is active, agents keep the GitLab project wiki current. This is **on by default**; `.geolab/wiki.md` with `manage: off` turns it off. After a version tag lands on the default branch, or after the agent closes a milestone, it drafts the pages, opens a local explorer in the browser, and publishes only after you approve. The rules are in SKILL.md section 3.10.
+
+```
+/geolab:wiki
+/geolab:wiki:on
+/geolab:wiki:off [reason]
+```
+
+Managed pages: `Home`, `Releases/vX.Y.Z` (one per release), `Changelog`, `Project-Structure`, `Team`, `_sidebar`. Other wiki pages are left alone. Content is derived from the Release notes, `CHANGELOG.md`, the release's MRs and work items, or the commits between two tags, whichever exist. `Team` lists display names and usernames, never email addresses.
+
+The wiki is a git repository. `/geolab:wiki` clones it to `.geolab/wiki/` (kept out of your repository by `.geolab/.gitignore`), writes the drafts there, and builds `.geolab/wiki-preview.html`: a page list marked new, changed, deleted, or same, each page rendered by GitLab, with a diff view. Approval happens in the chat. Publishing is one commit pushed to the wiki; it is refused if the drafts changed after the preview, and it never force-pushes. To undo a publish, ask for a revert. The first publish to an empty wiki asks you for the branch name.
+
+A release made outside the session is not noticed automatically; run `/geolab:wiki` to pick it up. The automatic proposal is carried by the work-item instruction block: after updating geolab, run `/geolab:workitems:on` once to refresh it.
+
 ### /geolab:release — Release
 
 Controls the release lifecycle. Tag and release creation requires explicit user approval.
@@ -163,11 +179,16 @@ The following always require **user approval**:
 | `scripts/test_geolab_flow.py` | Offline self-check for the flow script |
 | `scripts/geolab-workitems.py` | File operations behind `/geolab:workitems` (status, on, off): state file and instruction block |
 | `scripts/test_geolab_workitems.py` | Offline self-check for the work-item script |
+| `scripts/geolab-wiki.py` | File and git operations behind `/geolab:wiki` (status, on, off, sync, preview, publish) |
+| `scripts/test_geolab_wiki.py` | Offline self-check for the wiki script |
 | `commands/geolab-mr.md` | MR command |
 | `commands/geolab-workitems.md` | Work-item status and reconciliation command |
 | `commands/geolab-workitems-list.md` | Work-item listing command with filters |
 | `commands/geolab-workitems-on.md` | Turns work-item management on |
 | `commands/geolab-workitems-off.md` | Turns work-item management off |
+| `commands/geolab-wiki.md` | Wiki status, draft, preview, and publish command |
+| `commands/geolab-wiki-on.md` | Turns wiki management on |
+| `commands/geolab-wiki-off.md` | Turns wiki management off |
 | `commands/geolab-release.md` | Release command |
 | `commands/geolab-update.md` | Self-update command |
 | `catalog/workflow-strategies.json` | Workflow strategy catalog read by `/geolab:flow` |

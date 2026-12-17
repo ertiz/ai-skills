@@ -59,6 +59,9 @@ Agents working in this repository manage GitLab work items without being asked. 
 - Plan documents: map each step to a work item.
 - Subagents report findings; the parent agent files them.
 - End each round of work with a reconciliation line: opened, updated, closed, pending.
+- Version tag on the default branch, or a milestone you closed: unless `.geolab/wiki.md` says
+  `manage: off`, draft the wiki update, open the preview, and ask before publishing
+  (section 3.10, `scripts/geolab-wiki.py`).
 - Without asking: create, comment, label, assign to yourself, link, set an existing milestone,
   change status, tick a met acceptance-criteria box, close what your own merged MR completes.
   Ask first: closing or reopening items someone else opened, deleting, any other edit of another

@@ -11,6 +11,18 @@
       "category": "Development & Engineering",
       "enabled": true,
       "exclude": [".geolab"]
+    },
+    {
+      "id": "website-creative-builder",
+      "name": "Website Creative Builder",
+      "description": "Creates production-ready websites from project briefs and reference URLs. Analyzes reference designs, recommends technology stacks, prepares design proposals for user approval, builds responsive interfaces and interactive 3D experiences, and performs browser-based visual QA using Claude in Chrome, Browser MCP, or Playwright.",
+      "source": "https://gitlab.com/ertiz/website-creative-builder.git",
+      "branch": "main",
+      "source_path": ".",
+      "destination": "skills/website-creative-builder",
+      "category": "Development & Engineering",
+      "enabled": true,
+      "exclude": []
     }
   ]
 }

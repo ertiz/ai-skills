@@ -174,7 +174,7 @@ On the first meaningful task in a project:
 | `install.sh` | Installer that links the skill via symlink with `--global` or `--project PATH` |
 | `agents/installation-guide.md` | Agent-facing installation procedure |
 | `USAGE.md` | Usage guide for all `/geolab:*` commands |
-| `scripts/` | Pipeline watcher (`geolab-pipeline-watch.py`), workflow configuration tool (`geolab-flow.py`), work-item state tool (`geolab-workitems.py`), and their offline self-checks |
+| `scripts/` | Pipeline watcher (`geolab-pipeline-watch.py`), workflow configuration tool (`geolab-flow.py`), work-item state tool (`geolab-workitems.py`), wiki tool (`geolab-wiki.py`), and their offline self-checks |
 | `commands/` | `/geolab:*` command files (linked into `.claude/commands/` by the installer) |
 | `catalog/` | Git workflow strategy catalog (`workflow-strategies.json`) and HTML diagrams |
 | `.geolab/flow.md` | This repository's own workflow selection |

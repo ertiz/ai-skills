@@ -26,6 +26,7 @@ These statuses are not interchangeable.
 - Creates release preparation tasks: scope suitability, security review, release notes, migration notes, test quality, packaging, rollback plan
 - Before creating a tag or Release, verifies target commit, integrated MRs, passed pipeline, and authorization
 - Tag/Release creation requires explicit user approval
+- After the tag exists, proposes the wiki update for that version and publishes it after approval (`/geolab:wiki`, SKILL.md section 3.10), unless wiki management is off
 
 ## Usage
 
@@ -37,4 +38,5 @@ These statuses are not interchangeable.
 
 - Creating or moving a Git tag
 - Creating a GitLab Release record
+- Publishing wiki pages
 - Production deployment

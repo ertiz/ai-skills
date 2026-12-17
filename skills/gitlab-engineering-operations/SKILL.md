@@ -424,6 +424,9 @@ migrations, security notes, and known limitations where relevant. Link issue
 and MR references when available. Do not claim a feature shipped merely because
 its issue is closed; confirm it is included in the release commit.
 
+The wiki's release pages and changelog are derived from these notes
+(section 3.10); the wiki is never the place where notes are authored.
+
 ## 3.8 Work-item synchronization rules
 
 Maintain bidirectional traceability across the delivery graph:
@@ -487,6 +490,8 @@ When management is on, each of these moments requires a work-item action:
 | MR merged | Tick the acceptance criteria the merge satisfies and comment the verification evidence. Then apply "Closing an item" below: GitLab closes `Closes #n` items only when the MR's target is the default branch, so compare the two and close by hand where the rules below allow it. Comment on partly completed items with what remains. |
 | Pipeline fails | New root cause: create a `source::pipeline` item (section 5.3). Known root cause: comment on the existing item with the new pipeline and job. |
 | A plan document is accepted | Map every step to a work item (section 3.5). |
+| A version tag lands on the default branch | Propose a wiki update (section 3.10). |
+| You close a milestone | Propose a wiki update when pages changed (section 3.10). |
 | End of each round of work | Reconcile and report (below). |
 
 ### Search before creating
@@ -547,7 +552,8 @@ completes under "Closing an item".
 
 Ask first: closing or reopening an item someone else opened when your MR does
 not close it, deleting anything, any other edit of another author's description, creating,
-renaming, closing, or reopening milestones, and bulk edits of more than a few
+renaming, closing, or reopening milestones, publishing to the project wiki
+(section 3.10), and bulk edits of more than a few
 items (more than five in one step). The destructive and permission-changing
 actions of section 8 always need approval. Filing findings, deferred work, and
 open decisions is inside the requested scope by definition: section 8's
@@ -585,6 +591,114 @@ in the current task. Reading is still allowed. List in the final report what
 would have been filed. The rest of this skill (discovery, pipelines, MRs)
 applies unchanged; where another section says to create or update a work item,
 report it instead.
+
+## 3.10 Wiki documentation (default on)
+
+In a project where geolab is active, the agent keeps the GitLab project wiki
+current after releases and milestones: it drafts the pages, shows them in a
+local explorer, and publishes only after the user approves. The wiki is for
+people who do not read the repository: team members outside the code and
+newcomers.
+
+**On** is the default when `<project>/.geolab/` exists; `.geolab/wiki.md` with
+`manage: off` turns it off, and a missing file means on. The user changes it
+with `/geolab:wiki:on` and `/geolab:wiki:off`. The mechanics are in
+`python3 <skill-dir>/scripts/geolab-wiki.py` (`status`, `sync`, `preview`,
+`publish`); the script never writes page content, you do.
+
+The project's wiki must be enabled (`glab api projects/:id`, field
+`wiki_access_level` not `disabled`). If it is disabled, say so and stop; do not
+offer to enable it.
+
+### Wiki layout
+
+| Page | Content | Lifetime |
+|---|---|---|
+| `Home` | Project summary, latest release, index of pages | Rewritten each release |
+| `Releases/vX.Y.Z` | What that release delivered, and its contributors | Written once; later changed only when the user asks for a correction |
+| `Changelog` | All releases, newest first | Regenerated |
+| `Project-Structure` | The project's layout as of the release commit | Rewritten when it changed |
+| `Team` | Everyone who contributed, cumulative | Regenerated |
+| `_sidebar` | Navigation | Regenerated |
+
+A page is the file `<title>.md` in the wiki clone at `.geolab/wiki/`; a `/` in
+the title is a directory. These six are the managed set. Pages outside it are
+never edited or deleted unless the user asks. If a human-written `Home` already
+exists, add to it instead of replacing it.
+
+### Content rules
+
+- **Sources, in this order:** the GitLab Release record's notes, the
+  repository's `CHANGELOG.md`, the merged MRs and closed work items of the
+  release milestone, and last the commits between the previous version tag and
+  this one. Use whatever exists; a project with only tags and commits gets pages
+  built from the commits. The wiki is derived: never write release content
+  there that is not in a source, and never let the wiki become the place where
+  the changelog is authored.
+- **Only what shipped.** A feature is in a release page only if its change is in
+  the release commit (section 3.7, "Release notes and changelog quality").
+  Link MR and work-item references when there are any.
+- **Project structure** is read from the repository at the release commit, not
+  from memory.
+- **Contributors** come from MR authors and reviewers and from commit authors
+  of that release. Write display name and `@username`; a commit author with no
+  matching GitLab user is listed by name alone. Never write an email address.
+  Leave out bots and service accounts.
+- **Language:** the wiki's existing language, otherwise the project's
+  documentation language.
+- No secrets, tokens, internal hostnames, or customer names (section 8).
+
+### When to propose an update
+
+| Moment | Action |
+|---|---|
+| A new version tag lands on the default branch in this session, including through `/geolab:release` | Draft the full managed set for that version and propose it. |
+| You close a milestone and no release follows | Propose an update only for the pages whose content really changed (usually `Project-Structure`, sometimes `Home`). If nothing changed, say nothing. |
+| The user runs `/geolab:wiki` | Compare the version tags with the `Releases/*` pages, report what is missing, and draft the latest missing release; list older ones and ask which to backfill. |
+
+A release is a version tag on the default branch. A GitLab Release record is a
+source when it exists but is not required. A commit message that merely looks
+like a version is not a release. Pre-release tags (`-rc`, `-beta`, and the
+like) get no page. A release made outside this session is picked up by
+`/geolab:wiki`, not automatically.
+
+### Draft, preview, approve, publish
+
+```
+1. geolab-wiki.py status           stop here when off or when the wiki is disabled
+2. geolab-wiki.py sync [--write]   the first time it previews the clone it would create
+                                   and the ignore entries: show that and get confirmation
+3. write or edit the page files under .geolab/wiki/
+4. geolab-wiki.py preview --open --title "<version or milestone>"
+5. ask for approval
+6. edits requested -> step 3; approved -> geolab-wiki.py publish -m "<message>"
+7. report the wiki URL and the commit
+```
+
+The approval question names the pages created, changed, and deleted, the target
+wiki URL, and whether the project is public (a public project's wiki, including
+the `Team` page, is readable by anyone). Approval covers what the preview
+showed: `publish` refuses when the drafts changed afterwards, so run `preview`
+again after any edit. One approval is one publish; it does not carry to the
+next release.
+
+The first publish to an empty wiki needs `--branch NAME`: confirm the name with
+the user (normally the project's default branch) instead of guessing. If
+`publish` reports a rejected push, run `sync`, then `preview`, and ask again.
+A `sync` conflict is shown to the user and resolved in `.geolab/wiki/`; never
+discard drafts and never force-push the wiki. Corrections after publishing are
+a new commit; to undo, run `git revert --no-commit <sha>` in the clone, then
+`preview` and `publish` as usual.
+
+If GitLab rendering is unavailable the explorer shows Markdown source; that is
+still a valid review. Links between wiki pages are not clickable in the
+explorer; check them in GitLab after the publish.
+
+### When wiki management is off
+
+Do not propose, draft, or publish wiki pages unless the user asks in the
+current task. `/geolab:wiki` still reports the state and lists what it would
+have drafted.
 
 ## 4. Implementation workflow
 

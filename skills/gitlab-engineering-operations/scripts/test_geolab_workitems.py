@@ -67,6 +67,7 @@ def main():
         text = read(agents)
         check("on twice leaves exactly one block", text.count(START) == 1 and text.count(END) == 1, text)
         check("on replaces the off block", "management: **on**" in text and "**off**" not in text, text)
+        check("on block carries the wiki trigger", "geolab-wiki.py" in text and "section 3.10" in text, text)
         check("on drops the reason and keeps the filter mapping",
               "manage: on" in read(state) and "reason:" not in read(state)
               and "bugs: label=hata" in read(state), read(state))

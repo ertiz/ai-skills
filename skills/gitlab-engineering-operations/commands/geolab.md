@@ -24,6 +24,9 @@ Main entry point. All GitLab operation commands are listed here.
 | `/geolab:workitems:list` | Lists work items, read-only; `--filter=bugs`, `mine`, `blocked`, `label=...`, `milestone=...` |
 | `/geolab:workitems:on` | Turns automatic work-item management on (the default where `.geolab/` exists) |
 | `/geolab:workitems:off` | Turns automatic work-item management off for this project |
+| `/geolab:wiki` | Drafts, previews, and publishes the project's wiki pages after releases and milestones (publishing requires approval) |
+| `/geolab:wiki:on` | Turns wiki management on for this project |
+| `/geolab:wiki:off` | Turns wiki management off for this project |
 | `/geolab:release` | Controls the release lifecycle (tag/release creation requires approval) |
 | `/geolab:update` | Updates the skill from its own repository and refreshes agent connections |
 | `/geolab:init` | Analyzes the project, presents description/topics/label suggestions; after approval applies repo fixes and starts the automated workflow |
@@ -34,6 +37,6 @@ Main entry point. All GitLab operation commands are listed here.
 2. **Work-item-first:** Every meaningful task has a corresponding GitLab work item; duplicates are not created.
 3. **Pipeline monitoring:** Pipelines started by the agent are watched until terminal status.
 4. **Automated workflow:** After `init`, pipeline monitoring, MR creation, and work item advancement proceed without asking the user.
-5. **Approval required:** Deletion, force-push, tag/release creation, push to protected branches, and production deploy always require explicit user approval.
+5. **Approval required:** Deletion, force-push, tag/release creation, publishing to the wiki, push to protected branches, and production deploy always require explicit user approval.
 
 For more details, see `USAGE.md`.
