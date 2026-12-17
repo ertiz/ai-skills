@@ -15,7 +15,8 @@ work-item management is ON unless .geolab/workitems.md says `manage: off`; a mis
 file means on. `on`/`off` create .geolab/ and therefore activate geolab.
 
 Files (project-dir defaults to the git top level):
-  <project-dir>/.geolab/workitems.md              state, plus optional filter mapping
+  <project-dir>/.geolab/workitems.md              state, plus optional filter mapping,
+                                                  status mapping, and closing preference
   <project-dir>/AGENTS.md, CLAUDE.md, GEMINI.md   instruction block between the markers;
                                                   every file that exists is updated,
                                                   AGENTS.md is created when none exists
@@ -43,15 +44,25 @@ Agents working in this repository manage GitLab work items without being asked. 
 
 - Before work: search open work items, reuse one or create one, link the MR with `Closes #n`.
 - Every review or audit finding, deferred task, and decision left to the user becomes a work item.
-- MR opened or merged: update the linked item; close what the merge completes, comment on the rest.
+- MR opened or merged: update the linked item; tick the acceptance-criteria boxes the merge
+  satisfies, with evidence; comment on what remains.
+- Closing: an item's own closing rule comes first. If it says the MR does not close it or the
+  owner closes it, do not close: comment the evidence and report the item as pending.
+- GitLab applies `Closes #n` only on a merge to the default branch. For any other target branch
+  follow `## Closing` in `.geolab/workitems.md` (close by hand with evidence, or keep open until
+  the release); if nothing says, ask.
+- Never close an item with an unticked acceptance-criteria box unless that criterion was
+  formally descoped.
+- In review / blocked: use the project's status or label (`## Status mapping`); if there is
+  none, comment instead of creating a label.
 - Pipeline failure: new root cause, new item; known root cause, comment on the existing item.
 - Plan documents: map each step to a work item.
 - Subagents report findings; the parent agent files them.
 - End each round of work with a reconciliation line: opened, updated, closed, pending.
 - Without asking: create, comment, label, assign to yourself, link, set an existing milestone,
-  change status, close what your own merged MR completes.
-  Ask first: closing or reopening items someone else opened, deleting, editing another author's
-  description, creating or changing milestones, bulk edits.
+  change status, tick a met acceptance-criteria box, close what your own merged MR completes.
+  Ask first: closing or reopening items someone else opened, deleting, any other edit of another
+  author's description, creating or changing milestones, bulk edits.
 - This repository's own label, type, milestone, and language conventions override the geolab taxonomy.
 {END}"""
 
@@ -83,6 +94,23 @@ Change it with `/geolab:workitems:on` and `/geolab:workitems:off`.
 when it does not use the geolab taxonomy, one per line, for example:
 bugs: label=hata
 deferred: label=ertelenen-bulgu
+-->
+
+## Status mapping
+
+<!-- Optional. Labels this project uses for work-item states, one per line, for example:
+in-review: label=incelemede
+blocked: label=engelli
+Without a mapping or a matching label, agents comment instead of creating a label.
+-->
+
+## Closing
+
+<!-- Optional. GitLab applies `Closes #n` only when an MR merges into the default branch.
+Say what a merge into any other branch (for example `dev`) means for the linked item:
+non-default-merge: close       (the merge completes it; the agent closes it by hand with evidence)
+non-default-merge: keep-open   (it stays open until the release reaches the default branch)
+An item's own closing rule always comes first.
 -->
 """
 

@@ -29,8 +29,8 @@ Creates, updates, and links merge requests to work items.
 In a project where geolab is active (`.geolab/` exists) and work-item management is on, the agent opens MRs and manages the linked work items without asking the user (SKILL.md section 3.9):
 
 - Before opening: find the work item for the change, or create it; put `Closes #n` (or `Related to #n`) in the MR description.
-- On open: move the item to in review and comment the MR URL.
-- On merge: close the items the merge completes; comment on partly completed items with what remains.
+- On open: comment the MR URL and move the item to in review (the project's status or label; no label means the comment is enough).
+- On merge: tick the acceptance criteria the merge satisfies, then close what it completes following "Closing an item" in section 3.9. GitLab applies `Closes #n` only when the target is the default branch; for any other target (for example `dev`) the item's own closing rule and the `## Closing` section of `.geolab/workitems.md` decide whether you close it by hand. Comment on partly completed items with what remains.
 - Review findings that are not fixed in this MR each become a work item.
 
 ## Approval required

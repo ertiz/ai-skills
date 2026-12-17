@@ -23,7 +23,7 @@ geolab is active in a project when `<project>/.geolab/` exists. In an active pro
 ## What the bare command does
 
 1. Run `python3 <skill-dir>/scripts/geolab-workitems.py status` and report the result.
-2. If management is on, reconcile: for the work done in this session (commits, MRs, pipelines, findings, deferred tasks, decisions left to the user), check that each has a work item and that each item's state matches reality. Apply section 3.9; search before creating.
+2. If management is on, reconcile: for the work done in this session (commits, MRs, pipelines, findings, deferred tasks, decisions left to the user), check that each has a work item and that each item's state matches reality. Apply section 3.9; search before creating. For merged MRs, apply its "Closing an item" rules: a `Closes #n` item whose MR merged into a non-default branch is still open in GitLab, and is either closed by hand or reported as pending.
 3. If management is off, change nothing in GitLab; list what would have been filed.
 4. End with the reconciliation line: opened, updated, closed, pending.
 

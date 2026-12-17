@@ -6,7 +6,7 @@ argument-hint: <strategy-id>
 
 # /geolab:flow:show — Show a workflow strategy
 
-Shortcut for `/geolab:flow show <strategy-id>`. The rules live in `commands/geolab:flow.md`; follow them.
+Shortcut for `/geolab:flow show <strategy-id>`. The rules live in `commands/geolab-flow.md`; follow them.
 
 ```
 /geolab:flow:show <strategy-id>

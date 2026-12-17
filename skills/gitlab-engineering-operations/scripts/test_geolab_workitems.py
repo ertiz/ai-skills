@@ -71,6 +71,25 @@ def main():
               "manage: on" in read(state) and "reason:" not in read(state)
               and "bugs: label=hata" in read(state), read(state))
 
+        check("on block states the closing rules",
+              all(w in text for w in ("default branch", "own closing rule", "unticked", "Status mapping")), text)
+        check("a new state file offers the status mapping and closing sections",
+              "## Status mapping" in read(state) and "## Closing" in read(state), read(state))
+        with open(state, "a", encoding="utf-8") as f:
+            f.write("non-default-merge: close\n")
+        run("off", "--write")
+        run("on", "--write")
+        check("the closing preference survives off and on",
+              "non-default-merge: close\n" in read(state), read(state))
+
+        # A block written before the closing rules existed must be reported, not trusted.
+        old = text.split("- MR opened or merged:")[0] + "- MR opened or merged: update the linked item; " \
+            "close what the merge completes, comment on the rest.\n" + END + "\n"
+        with open(agents, "w", encoding="utf-8") as f:
+            f.write(old)
+        c, out, _ = run("status")
+        check("status reports a block from the previous version as stale", "AGENTS.md stale" in out, out)
+
         with open(agents, "w", encoding="utf-8") as f:
             f.write(text.replace("Before work:", "Before any work:"))
         c, out, _ = run("status")

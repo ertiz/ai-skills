@@ -178,6 +178,12 @@ Every created work item must contain:
 - **Dependencies:** related or blocking work items, if any.
 - **Verification:** tests, commands, CI jobs, or manual checks required.
 - **Implementation notes:** only useful constraints or design decisions.
+- **Closing rule** (when it differs from "the linked MR's merge closes it"): who
+  or what closes the item, for example a staging run or the owner.
+
+Headings may be in the project's language and need not match these names.
+Recognize a field by its function (outcome, criteria, verification, closing),
+not by its heading text, when reading an existing item.
 
 Use concise, actionable titles. Include component/area where useful. Avoid
 vague titles such as "Fix things", "Improvements", or "Continue development".
@@ -477,8 +483,8 @@ When management is on, each of these moments requires a work-item action:
 | A review, audit, or investigation produces a finding | One work item per finding that is not fixed in the same change. |
 | Work is deferred or left out of scope | One work item, linked to the item or MR it was split from. |
 | A decision is left to the user | One work item that states the question, the options, and what is blocked by it. |
-| MR opened | Move the linked item to in review (the instance's status field where work-item statuses exist, otherwise the project's review label, by default `status::needs-review`); comment the MR URL. |
-| MR merged | Check that items linked with `Closes #n` were closed by GitLab and comment the verification evidence. Close items linked with `Related to #n` by hand once the evidence of section 3.8 exists. Comment on partly completed items with what remains. |
+| MR opened | Comment the MR URL and move the linked item to in review (see "Status changes" below). |
+| MR merged | Tick the acceptance criteria the merge satisfies and comment the verification evidence. Then apply "Closing an item" below: GitLab closes `Closes #n` items only when the MR's target is the default branch, so compare the two and close by hand where the rules below allow it. Comment on partly completed items with what remains. |
 | Pipeline fails | New root cause: create a `source::pipeline` item (section 5.3). Known root cause: comment on the existing item with the new pipeline and job. |
 | A plan document is accepted | Map every step to a work item (section 3.5). |
 | End of each round of work | Reconcile and report (below). |
@@ -492,14 +498,55 @@ of creating a duplicate. Write the search you ran and its outcome into the new
 item's description ("Searched: `<terms>`, no match") so the next agent does not
 repeat it.
 
+### Status changes
+
+For in review and blocked, use the first that exists: the instance's status
+field where work-item statuses exist; the label named in the `## Status mapping`
+section of `.geolab/workitems.md` (`in-review: label=<name>`,
+`blocked: label=<name>`); the project's own label for that state;
+`status::needs-review` / `status::blocked` if the project has them. If none
+exists, do not create a label: the comment (MR URL, or the blocker and what it
+depends on) is the status change.
+
+### Closing an item
+
+Decide in this order; the first that applies wins.
+
+1. **The item's own closing rule.** If the description states how the item is
+   closed (a closing-rule section or its equivalent), it overrides everything
+   below. If it says the MR does not close it, or that the owner closes it, do
+   not close: comment the evidence and list the item under "pending" in the
+   reconciliation line.
+2. **The MR's target is the default branch.** GitLab closes `Closes #n` items
+   itself; check that it did. Close `Related to #n` items by hand once the
+   evidence of section 3.8 exists.
+3. **The MR's target is another branch** (for example `dev` in git-flow).
+   GitLab does not apply `Closes #n`. Compare the target
+   (`glab mr view <id> --output json`, `target_branch`) with the default branch
+   (`glab repo view --output json`, `default_branch`). Then read the `## Closing`
+   section of `.geolab/workitems.md`: `non-default-merge: close` means the merge
+   counts as completion, so close the item by hand with an evidence comment once
+   the target branch's pipeline is green; `non-default-merge: keep-open` means
+   it stays open until the release reaches the default branch, so comment the
+   evidence and list it as pending.
+4. **Neither the item nor the project says.** Ask once, and offer to record the
+   answer in `## Closing`.
+
+Acceptance-criteria checkboxes: when a criterion is met, tick its box and
+comment the evidence. Never close an item while a box is unticked, unless a
+comment on the item formally removes that criterion from scope (say where it
+moved). This holds for every path above, including items GitLab would close.
+
 ### What needs approval
 
 Without asking: create, comment, label, assign to yourself, link items and MRs,
-set an existing milestone, change status, and close an item that your own
-merged MR completes.
+set an existing milestone, change status, tick a met acceptance-criteria box
+(in any author's description: re-read the description immediately before, and
+change nothing but `[ ]` to `[x]`), and close an item that your own merged MR
+completes under "Closing an item".
 
 Ask first: closing or reopening an item someone else opened when your MR does
-not close it, deleting anything, editing another author's description, creating,
+not close it, deleting anything, any other edit of another author's description, creating,
 renaming, closing, or reopening milestones, and bulk edits of more than a few
 items (more than five in one step). The destructive and permission-changing
 actions of section 8 always need approval. Filing findings, deferred work, and
@@ -512,8 +559,10 @@ If the project's instructions (`AGENTS.md`, `CLAUDE.md`, a contributing guide)
 define their own labels, work-item types, milestone scheme, or issue language,
 use those instead of the geolab taxonomy, and write items in the project's
 language. The geolab labels are the fallback for projects that define nothing.
-`.geolab/workitems.md` may carry a `## Filter mapping` section that maps
-`/geolab:workitems:list` filter names onto the project's labels.
+`.geolab/workitems.md` may carry three optional sections: `## Filter mapping`
+(maps `/geolab:workitems:list` filter names onto the project's labels),
+`## Status mapping` (labels for in review and blocked), and `## Closing`
+(whether a merge to a non-default branch completes an item).
 
 ### Reconciliation line
 
@@ -524,8 +573,10 @@ final report of section 10) with one short block:
 Work items: opened #41 #42 | updated #28 | closed #37 | pending: #40 (your decision)
 ```
 
-Write "none" for an empty group. If something should have been filed and was
-not, file it now instead of reporting the gap.
+Write "none" for an empty group. "pending" also holds items that are done on
+your side but that you must not close (the item's closing rule, or
+`non-default-merge: keep-open`), each with what it waits for. If something
+should have been filed and was not, file it now instead of reporting the gap.
 
 ### When management is off
 
@@ -993,10 +1044,11 @@ and the current project's conventions over hard-coded assumptions.
 ## 13. geolab commands
 
 This skill ships command files in `commands/` next to this file
-(`geolab.md`, `geolab:<name>.md`). Claude Code exposes them as `/geolab:<name>`
+(`geolab.md`, `geolab-<name>.md`). Claude Code exposes them as `/geolab:<name>`
 slash commands. In any other agent, when the user asks for a geolab command in
 any form ("geolab flow list", "/geolab:mr", "run geolab discover"), read
-`commands/geolab:<name>.md` in this skill's directory and follow it exactly as
+`commands/geolab-<name>.md` (colons in the command name become dashes:
+`/geolab:flow:show` is `geolab-flow-show.md`) in this skill's directory and follow it exactly as
 if it had been invoked as a slash command. `<skill-dir>` in a command file is
 this directory (the one that contains this `SKILL.md`; a linked command file
 resolves to it). `commands/geolab.md` lists them all.
@@ -1046,4 +1098,4 @@ Selecting or changing a strategy never authorizes renaming or deleting
 branches, rewriting history, force-pushing, changing branch protections,
 merging to protected branches, or changing deployment behavior (section 8).
 
-Selecting, changing, and inspecting the strategy: `commands/geolab:flow.md`.
+Selecting, changing, and inspecting the strategy: `commands/geolab-flow.md`.

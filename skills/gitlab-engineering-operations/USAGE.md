@@ -20,7 +20,7 @@ Installation does:
 
 ## Commands
 
-The `/geolab:*` slash commands are native to Claude Code. In Codex, OpenCode, and Gemini CLI, ask in plain language ("geolab flow list", "run geolab discover"): the skill tells the agent to read the matching `commands/geolab:<name>.md` file and follow it.
+The `/geolab:*` slash commands are native to Claude Code. In Codex, OpenCode, and Gemini CLI, ask in plain language ("geolab flow list", "run geolab discover"): the skill tells the agent to read the matching `commands/geolab-<name>.md` file and follow it.
 
 ### /geolab — Main entry
 
@@ -102,6 +102,8 @@ In a project where geolab is active (`<project>/.geolab/` exists), agents manage
 
 Filters: `bugs`, `features`, `tasks`, `security`, `pipeline`, `debt`, `deferred`, `blocked`, `mine`, `unassigned`, `open` (default), `closed`, `all`, `label=<name>`, `milestone=<title>`. A project with its own labels maps the names in the `## Filter mapping` section of `.geolab/workitems.md`; the project's conventions win over the geolab taxonomy. `list` is read-only and works with management off.
 
+Closing follows the item first, then the project. An item's own closing rule (for example "the MR does not close this" or "the owner closes it") overrides the general rule; the agent then comments the evidence and reports the item as pending. GitLab applies `Closes #n` only when the MR merges into the default branch. For any other target branch (for example `dev` in git-flow) the `## Closing` section of `.geolab/workitems.md` decides: `non-default-merge: close` lets the agent close the item by hand with evidence, `non-default-merge: keep-open` leaves it open until the release. Without either, the agent asks. An item with an unticked acceptance-criteria box is not closed. The `## Status mapping` section names the labels for in review and blocked; without a mapping or a matching label the agent comments instead of creating one.
+
 `on` and `off` preview first and write after confirmation: the state file `.geolab/workitems.md`, and an instruction block between `<!-- geolab:workitems:start -->` and `<!-- geolab:workitems:end -->` in every existing `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` (`AGENTS.md` is created when none exists). The block is what carries the rule into new sessions, summarized contexts, and other agents. Nothing is committed for you.
 
 With management off, agents do not create, update, or close work items unless asked in the current task; they list in their final report what they would have filed.
@@ -149,25 +151,25 @@ The following always require **user approval**:
 | `install.sh` | Installer that symlinks skill and command files |
 | `USAGE.md` | This file: usage guide for all commands |
 | `commands/geolab.md` | Main entry command |
-| `commands/geolab:discover.md` | Discovery command |
-| `commands/geolab:init.md` | Initial setup command |
-| `commands/geolab:flow.md` | Git workflow strategy command |
-| `commands/geolab:flow:show.md` | Shortcut command for `/geolab:flow show` |
-| `commands/geolab:labels.md` | Labels command |
-| `commands/geolab:pipeline.md` | Pipeline monitoring command |
+| `commands/geolab-discover.md` | Discovery command |
+| `commands/geolab-init.md` | Initial setup command |
+| `commands/geolab-flow.md` | Git workflow strategy command |
+| `commands/geolab-flow-show.md` | Shortcut command for `/geolab:flow show` |
+| `commands/geolab-labels.md` | Labels command |
+| `commands/geolab-pipeline.md` | Pipeline monitoring command |
 | `scripts/geolab-pipeline-watch.py` | Background watcher: streams JSON Lines events for one pipeline ID and its downstream (child) pipelines, jobs, and failures |
 | `scripts/test_geolab_pipeline_watch.py` | Offline self-check for the watcher |
 | `scripts/geolab-flow.py` | File operations behind `/geolab:flow` (list, show, status, set, unset, validate-catalog) |
 | `scripts/test_geolab_flow.py` | Offline self-check for the flow script |
 | `scripts/geolab-workitems.py` | File operations behind `/geolab:workitems` (status, on, off): state file and instruction block |
 | `scripts/test_geolab_workitems.py` | Offline self-check for the work-item script |
-| `commands/geolab:mr.md` | MR command |
-| `commands/geolab:workitems.md` | Work-item status and reconciliation command |
-| `commands/geolab:workitems:list.md` | Work-item listing command with filters |
-| `commands/geolab:workitems:on.md` | Turns work-item management on |
-| `commands/geolab:workitems:off.md` | Turns work-item management off |
-| `commands/geolab:release.md` | Release command |
-| `commands/geolab:update.md` | Self-update command |
+| `commands/geolab-mr.md` | MR command |
+| `commands/geolab-workitems.md` | Work-item status and reconciliation command |
+| `commands/geolab-workitems-list.md` | Work-item listing command with filters |
+| `commands/geolab-workitems-on.md` | Turns work-item management on |
+| `commands/geolab-workitems-off.md` | Turns work-item management off |
+| `commands/geolab-release.md` | Release command |
+| `commands/geolab-update.md` | Self-update command |
 | `catalog/workflow-strategies.json` | Workflow strategy catalog read by `/geolab:flow` |
 | `catalog/diagrams/` | HTML diagram per strategy |
 | `.geolab/flow.md` | This repository's own workflow selection (`git-flow`) |

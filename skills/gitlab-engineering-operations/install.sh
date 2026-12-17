@@ -81,8 +81,12 @@ link_skill() {
 link_command() {
   local cmd_file="$1"
   local cmd_name
-  cmd_name="$(basename "$cmd_file")"
-  local target="$2/$cmd_name"
+  # Files are stored colon-free (Windows cannot check out ':'); the link takes
+  # the slash-command name from the frontmatter, e.g. geolab:flow:show.
+  cmd_name="$(sed -n 's/^name:[[:space:]]*//p' "$cmd_file" | head -n 1 | tr -d '\r')"
+  [[ -n "$cmd_name" ]] || cmd_name="$(basename "$cmd_file" .md)"
+  case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) cmd_name="${cmd_name//:/-}" ;; esac
+  local target="$2/${cmd_name}.md"
 
   mkdir -p "$2"
 
