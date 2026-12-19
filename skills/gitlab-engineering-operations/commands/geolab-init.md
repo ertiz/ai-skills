@@ -15,7 +15,11 @@ Analyzes the project, presents description and label suggestions; after approval
 2. Reads repository description, README, SKILL.md/agent instructions, CI configuration, and existing labels.
 3. Compares existing labels against the recommended taxonomy and lists missing ones.
 4. Presents a description/topics/label fix proposal and requests user approval. The proposal includes the preview from `python3 <skill-dir>/scripts/geolab-workitems.py on`: the `.geolab/workitems.md` state file and the instruction block it adds to `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`.
-5. After approval: applies the approved repo fixes (description, topics, labels), runs `geolab-workitems.py on --write`, and starts the automated workflow — pipeline monitoring, MR creation, and work-item management (SKILL.md section 3.9) proceed without asking the user.
+5. In the same proposal, asks three setup questions:
+   - **Workflow:** which strategy, if any (`/geolab:flow list`; none is a valid answer). The current one, if set, is the default.
+   - **Releases:** if the chosen strategy has releases built in, release management is on and the user is told so; otherwise ask whether to turn it on.
+   - **Automerge:** whether MRs into the integration branch should merge without review (off by default; never the default branch).
+6. After approval: applies the approved repo fixes (description, topics, labels), runs `geolab-workitems.py on --write`, writes the chosen workflow (`geolab-flow.py set <id> --project --write`) and the release and automerge answers (`geolab-settings.py release|automerge on|off --write`), and starts the automated workflow — pipeline monitoring, MR creation, and work-item management (SKILL.md section 3.9) proceed without asking the user.
 
 ## Usage
 
@@ -27,6 +31,7 @@ Analyzes the project, presents description and label suggestions; after approval
 
 - Repository description, topics, or label changes
 - Creating missing labels
+- Writing `.geolab/flow.md`, `.geolab/release.md`, `.geolab/automerge.md`
 - Writing `.geolab/workitems.md` and the work-item instruction block in `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`
 
 ## Automated mode

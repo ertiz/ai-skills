@@ -54,6 +54,8 @@ def main():
         check("reason is stored on one line", "reason: client repo, no issues\n" in read(state), read(state))
         check("off block lands in every existing instruction file",
               all("management: **off**" in read(p) for p in (agents, claude)), read(agents))
+        check("the block tells other agents where the skill and commands are",
+              "~/.agents/skills/" in read(agents) and "commands/geolab-<name>.md" in read(agents), read(agents))
         check("text outside the markers is kept",
               read(agents).startswith("# Project rules\n\nKeep this line.\n\n" + START), read(agents))
         c, out, _ = run("status")
@@ -68,6 +70,8 @@ def main():
         check("on twice leaves exactly one block", text.count(START) == 1 and text.count(END) == 1, text)
         check("on replaces the off block", "management: **on**" in text and "**off**" not in text, text)
         check("on block carries the wiki trigger", "geolab-wiki.py" in text and "section 3.10" in text, text)
+        check("on block drafts the wiki before the release merge and tag",
+              "before the merge to the default branch and the tag" in text, text)
         check("on drops the reason and keeps the filter mapping",
               "manage: on" in read(state) and "reason:" not in read(state)
               and "bugs: label=hata" in read(state), read(state))
@@ -76,12 +80,20 @@ def main():
               all(w in text for w in ("default branch", "own closing rule", "unticked", "Status mapping")), text)
         check("a new state file offers the status mapping and closing sections",
               "## Status mapping" in read(state) and "## Closing" in read(state), read(state))
+        check("on block states the label and plan-milestone rules",
+              all(w in text for w in ("type label", "## Labels", "one per phase", "as its step starts")), text)
+        check("a new state file offers the labels section", "## Labels" in read(state), read(state))
         with open(state, "a", encoding="utf-8") as f:
             f.write("non-default-merge: close\n")
         run("off", "--write")
         run("on", "--write")
         check("the closing preference survives off and on",
               "non-default-merge: close\n" in read(state), read(state))
+        run("off", "--write")
+        check("off block offers milestone tracking after plan approval",
+              "approves a plan" in read(os.path.join(os.path.dirname(state), "..", "AGENTS.md")),
+              read(os.path.join(os.path.dirname(state), "..", "AGENTS.md")))
+        run("on", "--write")
 
         # A block written before the closing rules existed must be reported, not trusted.
         old = text.split("- MR opened or merged:")[0] + "- MR opened or merged: update the linked item; " \
@@ -97,6 +109,57 @@ def main():
         check("status reports an edited block as stale", "AGENTS.md stale" in out, out)
 
         check("unknown subcommand is a usage error", run("list")[0] == 2)
+
+        # A lost end marker must not let the next run swallow the user's text after it.
+        broken = START + "\nold block\n\n# Build rules\nKEEP ME\n"
+        with open(agents, "w", encoding="utf-8") as f:
+            f.write(broken)
+        c, _, err = run("on", "--write")
+        check("a lone start marker is refused and the file is left alone",
+              c != 0 and "markers" in err and read(agents) == broken, err + read(agents))
+        with open(agents, "w", encoding="utf-8") as f:
+            f.write(text + "\n" + text)
+        c, _, err = run("off", "--write")
+        check("a duplicated block is refused", c != 0 and "markers" in err, err)
+        with open(agents, "w", encoding="utf-8") as f:
+            f.write(text)
+
+        # A BOM must not hide the state or let `on` wipe the user's sections.
+        run("off", "--write")
+        with open(state, "a", encoding="utf-8") as f:
+            f.write("non-default-merge: keep-open\n")
+        with open(state, "rb") as f:
+            raw = f.read()
+        with open(state, "wb") as f:
+            f.write(b"\xef\xbb\xbf" + raw)
+        c, out, _ = run("status")
+        check("a BOM state file is still read", "manage work items: off" in out, out)
+        run("on", "--write")
+        check("on keeps the user's sections of a BOM state file",
+              "non-default-merge: keep-open" in read(state) and "manage: on" in read(state), read(state))
+
+    # A project with only CLAUDE.md still gets AGENTS.md, which Codex and Cursor read.
+    with tempfile.TemporaryDirectory() as proj:
+        with open(os.path.join(proj, "CLAUDE.md"), "w", encoding="utf-8") as f:
+            f.write("# rules\n")
+        os.makedirs(os.path.join(proj, ".geolab"))
+        subprocess.run([sys.executable, os.path.join(HERE, "geolab-workitems.py"), "on", "--write",
+                        "--project-dir", proj], capture_output=True, text=True)
+        check("AGENTS.md is written even when only CLAUDE.md exists",
+              all(START in (read(os.path.join(proj, f)) or "") for f in ("AGENTS.md", "CLAUDE.md")))
+
+    # Run from inside the wiki clone: files must land in the project, not the clone.
+    with tempfile.TemporaryDirectory() as proj:
+        proj = os.path.realpath(proj)
+        clone = os.path.join(proj, ".geolab", "wiki")
+        os.makedirs(clone)
+        subprocess.run(["git", "init", "-q"], cwd=proj, check=True)
+        subprocess.run(["git", "init", "-q"], cwd=clone, check=True)
+        r = subprocess.run([sys.executable, os.path.join(HERE, "geolab-workitems.py"), "on", "--write"],
+                           cwd=clone, capture_output=True, text=True)
+        check("run inside the wiki clone writes to the project",
+              r.returncode == 0 and os.path.exists(os.path.join(proj, "AGENTS.md"))
+              and not os.path.exists(os.path.join(clone, "AGENTS.md")), r.stdout + r.stderr)
 
     print(f"\n{sum(results)}/{len(results)} checks passed")
     return 0 if all(results) else 1

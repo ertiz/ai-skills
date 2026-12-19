@@ -61,4 +61,6 @@ These paths are agent-neutral: Claude Code, Codex, OpenCode, and Gemini CLI all 
 
 There are no per-strategy template files; the catalog is the single source. The generated file has YAML frontmatter (`id`, `name`, `category`, `scope`, `source`, `catalog_version`) followed by `Working principles`, `Flow`, `Watch out`, `Repository adaptation`, `Scope`, and `Boundaries` sections. A catalog upgrade never rewrites an existing configuration; `catalog_version` shows which catalog generated it.
 
+After `set --write`, the script prints `releases built in: yes|no`. **yes:** tell the user release management is now on (unless `.geolab/release.md` says off; then ask whether to turn it back on). **no:** ask whether the project wants releases anyway and record the answer with `geolab-settings.py release on|off --write` (SKILL.md section 12 "Releases and the workflow").
+
 Reject any `<strategy-id>` that is not in the catalog. This repository's own `.geolab/flow.md` is a hand-written configuration for `git-flow`, which is equally valid.

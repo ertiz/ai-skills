@@ -59,11 +59,12 @@ SCENARIOS = {
         f"{P}/pipelines/3/jobs": [[job(30, "build", "success")],
                                   [job(31, "go:test: [apps/agent]", "failed", "script_failure")]],
         f"{P}/pipelines/3/bridges": [],
-        f"{P}/jobs/31/trace": "section_start:1\nok pkg/a\n\nFAIL apps/agent TestX\n"},
+        f"{P}/jobs/31/trace": "\x1b[0Ksection_start:1700000000:step_script\r\x1b[0Kok pkg/a\n\n"
+                           "\x1b[31mFAIL apps/agent TestX\x1b[0m\nKeyError: 'section_id'\n"},
         1, lambda ev: len(fails(ev)) == 1 and fails(ev)[0]["pipeline_path"] == [1, 2, 3]
         and fails(ev)[0]["job"]["name"] == "go:test: [apps/agent]"
         and fails(ev)[0]["error"] == "script_failure"
-        and fails(ev)[0]["log_tail"] == ["ok pkg/a", "FAIL apps/agent TestX"]
+        and fails(ev)[0]["log_tail"] == ["ok pkg/a", "FAIL apps/agent TestX", "KeyError: 'section_id'"]
         and ev[0]["pipeline"]["bridges"][0]["downstream"]["bridges"][0]["downstream"]["id"] == 3),
     # the failure must be pushed while the pipeline is still running, and only once
     "failure pushed before the end": ({
@@ -149,6 +150,12 @@ def main():
             print(f"{'ok  ' if ok else 'FAIL'} {name}")
             if not ok:
                 print(f"  exit {r.returncode} (want {code})\n{r.stdout}{r.stderr}")
+        bad = dict(env, GEOLAB_POLL_SECONDS="soon")
+        r = subprocess.run([sys.executable, os.path.join(HERE, "geolab-pipeline-watch.py")],
+                           capture_output=True, text=True, env=bad)
+        ok = r.returncode == 4 and "Traceback" not in r.stderr and "not a number" in r.stderr
+        failures += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} a bad GEOLAB_POLL_SECONDS is a warning, not a traceback")
     return 1 if failures else 0
 
 

@@ -102,8 +102,14 @@ def test_state(tmp):
           "manage: off" in read(state) and "reason: client wiki, hands off\n" in read(state), read(state))
     check("status reports off and the reason",
           "manage wiki: off" in run("status")[1] and "hands off" in run("status")[1])
+    with open(state, "a", encoding="utf-8") as f:
+        f.write("\nteam note: keep me\n")
     run("on", "--write")
     check("on --write turns it back on", "manage: on" in read(state), read(state))
+    check("a toggle keeps the user's notes in the state file", "team note: keep me" in read(state), read(state))
+    with open(state, "w", encoding="utf-8") as f:
+        f.write("---\nmanage: off  # paused\n---\n")
+    check("a comment after the value is ignored", "manage wiki: off" in run("status")[1], run("status")[1])
     check("unknown subcommand is a usage error", run("list")[0] == 2)
 
 
@@ -224,6 +230,7 @@ def test_publish(tmp):
     c, _, err = run("publish", "-m", "x")
     check("publish with no drafts is refused", c == 1 and "nothing to publish" in err, err)
     write(wdir, "Home.md", "# Home\n")
+    write(wdir, ".DS_Store", "junk")
     c, _, err = run("publish", "-m", "first", "--branch", "trunk")
     check("publish without a preview is refused", c == 1 and "preview" in err, err)
     run("preview", "--no-render")
@@ -232,6 +239,8 @@ def test_publish(tmp):
     c, out, err = run("publish", "-m", "first", "--branch", "trunk")
     check("first publish pushes one commit",
           c == 0 and rev_count(empty, "trunk") == 1 and "new Home.md" in out, out + err)
+    check("OS litter is not published",
+          ".DS_Store" not in git(empty, "ls-tree", "--name-only", "trunk"), git(empty, "ls-tree", "-r", "trunk"))
     st = run("status")[1]
     check("no drafts left after publish", "draft:" not in st and "remote: up to date" in st, st)
 
@@ -363,6 +372,42 @@ def test_review_fixes(tmp):
           c == 0 and show(remote, "trunk", "Proje Yap\u0131s\u0131.md") == "y\n", out + err)
 
 
+def test_robustness(tmp):
+    """Odd clone states must give a clear refusal or a preview, never a traceback."""
+    origin = os.path.join(tmp, "rob.wiki.git")
+    git(tmp, "init", "-q", "--bare", origin)
+    git(origin, "symbolic-ref", "HEAD", "refs/heads/main")
+    seed = os.path.join(tmp, "rob-seed")
+    git(tmp, "clone", "-q", origin, seed)
+    write(seed, "Home.md", "# Home\n")
+    git(seed, "add", "-A")
+    git(seed, "-c", "user.name=t", "-c", "user.email=t@e", "commit", "-qm", "seed")
+    git(seed, "push", "-q", "origin", "HEAD:main")
+    proj = project(tmp, "rob")
+    run_in(proj, "sync", "--remote", origin, "--write")
+    wdir = os.path.join(proj, ".geolab", "wiki")
+    with open(os.path.join(wdir, "Home.md"), "wb") as f:
+        f.write(b"# Home\ncaf\xe9\n")  # Latin-1 byte
+    write(wdir, "Gone.md", "x")
+    git(wdir, "add", "Gone.md")
+    os.remove(os.path.join(wdir, "Gone.md"))  # status AD
+    c, out, err = run_in(proj, "preview", "--no-render")
+    check("preview survives a non-UTF-8 page and an AD entry", c == 0 and "Traceback" not in err, out + err)
+    git(wdir, "checkout", "-q", "--detach")
+    c, _, err = run_in(proj, "publish", "-m", "x")
+    check("publish in detached HEAD refuses without advising to delete the clone",
+          c != 0 and "detached HEAD" in err and "delete" not in err, err)
+
+
+def test_remote_url(tmp):
+    proj = project(tmp, "url")
+    git(proj, "init", "-q")
+    git(proj, "remote", "add", "origin", "https://oauth2:SECRET@gitlab.example/g/p.git/")
+    c, _, err = run_in(proj, "sync")
+    check("wiki remote drops a trailing slash before .git", "g/p.wiki.git" in err and "p.git.wiki" not in err, err)
+    check("credentials in the remote are not printed", "SECRET" not in err and "***@" in err, err)
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = os.path.realpath(tmp)
@@ -371,6 +416,8 @@ def main():
         test_preview(tmp)
         test_publish(tmp)
         test_review_fixes(tmp)
+        test_remote_url(tmp)
+        test_robustness(tmp)
     print(f"\n{sum(results)}/{len(results)} checks passed")
     return 0 if all(results) else 1
 

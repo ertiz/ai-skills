@@ -13,7 +13,9 @@ skill:
    - Project-local: `bash "/path/to/skill-repository/install.sh" --project "/path/to/project"`
 5. Do not manually copy or rewrite `SKILL.md` if the installer succeeds.
 6. Verify each expected symlink with `ls -la` and confirm its target is the
-   supplied skill repository.
+   supplied skill repository. For Claude Code, also check the command links:
+   `ls ~/.claude/commands/geolab*.md` (or the project's `.claude/commands/`)
+   lists one file per file in `commands/`.
 7. If a destination is a real file/directory, do not overwrite it. Report the
    conflict and ask whether the user wants to back it up or merge it.
 8. Do not install or reconfigure `glab`, change authentication, create tokens,

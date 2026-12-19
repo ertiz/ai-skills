@@ -21,6 +21,7 @@ and sanitize before copying them anywhere.
 Requires glab (authenticated) and python3. No other dependencies.
 """
 import json
+import re
 import os
 import subprocess
 import sys
@@ -29,8 +30,22 @@ from urllib.parse import urlparse
 
 SCHEMA = "geolab.pipeline-watch/1"
 TERMINAL = {"success", "failed", "canceled", "skipped", "manual"}
-POLL = float(os.environ.get("GEOLAB_POLL_SECONDS", "30"))
-TIMEOUT = float(os.environ.get("GEOLAB_TIMEOUT_SECONDS", "21600"))
+CALL_TIMEOUT = 120  # one glab call; a stalled call must not outlive the watch deadline
+TRACE_BYTES = 256 * 1024  # only the end of a job log is used
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+SECTION = re.compile(r"^section_(start|end):")  # GitLab collapsible-section markers
+
+
+def env_seconds(name, default):
+    try:
+        return float(os.environ.get(name, default))
+    except ValueError:
+        print(f"warn: {name} is not a number; using {default}", file=sys.stderr)
+        return float(default)
+
+
+POLL = env_seconds("GEOLAB_POLL_SECONDS", "30")
+TIMEOUT = env_seconds("GEOLAB_TIMEOUT_SECONDS", "21600")
 TAIL_LINES, TAIL_WIDTH = 10, 200
 HOST = None      # set in main()
 SESSION = None   # set in main()
@@ -43,7 +58,11 @@ class GlabError(Exception):
 
 
 def glab(*args):
-    r = subprocess.run(["glab", *args], capture_output=True, text=True, errors="replace")
+    try:
+        r = subprocess.run(["glab", *args], capture_output=True, text=True, errors="replace",
+                           timeout=CALL_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise GlabError(f"glab {' '.join(args)}: no answer in {CALL_TIMEOUT}s") from None
     if r.returncode != 0:
         raise GlabError(f"glab {' '.join(args)}: {r.stderr.strip() or r.stdout.strip()}")
     return r.stdout
@@ -75,8 +94,11 @@ def log_tail(project, job_id):
         trace = glab("api", "--hostname", HOST, f"projects/{project}/jobs/{job_id}/trace")
     except GlabError:
         return []
-    lines = [l for l in trace.splitlines()
-             if l.strip() and "section_" not in l and not l.startswith("Removing")]
+    lines = []
+    for raw in trace[-TRACE_BYTES:].splitlines():
+        line = ANSI.sub("", raw).replace("\r", "")
+        if line.strip() and not SECTION.match(line) and not line.startswith("Removing"):
+            lines.append(line)
     return [l[:TAIL_WIDTH] for l in lines[-TAIL_LINES:]]
 
 
@@ -174,7 +196,7 @@ def watch(project, pid):
     while True:
         try:
             tree = snapshot(project, pid)
-        except GlabError as e:
+        except (GlabError, KeyError, ValueError, TypeError) as e:
             if tree is None:
                 raise  # wrong ID / no access: fail fast instead of polling for hours
             print(f"warn: {e}", file=sys.stderr)  # transient errors must not kill a long watch
@@ -212,7 +234,7 @@ def main(argv):
         view = json.loads(glab("repo", "view", *([repo] if repo else []), "-F", "json"))
         HOST = urlparse(view["web_url"]).netloc
         return watch(view["id"], ROOT)
-    except (GlabError, KeyError, ValueError) as e:
+    except (GlabError, KeyError, ValueError, TypeError) as e:
         print(f"error: {e}", file=sys.stderr)
         emit("finished", result="error", exit_code=4, error=str(e)[:300])
         return 4

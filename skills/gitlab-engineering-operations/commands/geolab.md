@@ -13,7 +13,6 @@ Main entry point. All GitLab operation commands are listed here.
 
 | Command | Purpose |
 |---------|---------|
-| `/geolab:help` | Shows this screen |
 | `/geolab:discover` | Discovers repository, GitLab server, project, branch, and `glab` status |
 | `/geolab:labels` | Inspects existing labels and proposes missing taxonomy labels; creates them on approval |
 | `/geolab:pipeline` | Watches CI pipelines to terminal status; triages errors |
@@ -27,7 +26,8 @@ Main entry point. All GitLab operation commands are listed here.
 | `/geolab:wiki` | Drafts, previews, and publishes the project's wiki pages after releases and milestones (publishing requires approval) |
 | `/geolab:wiki:on` | Turns wiki management on for this project |
 | `/geolab:wiki:off` | Turns wiki management off for this project |
-| `/geolab:release` | Controls the release lifecycle (tag/release creation requires approval) |
+| `/geolab:release` | Controls the release lifecycle (tag/release creation requires approval); `on`/`off` sets release management, which by default follows the workflow |
+| `/geolab:automerge` | Turns automerge into the integration branch on or off (off by default); never merges into the default branch |
 | `/geolab:update` | Updates the skill from its own repository and refreshes agent connections |
 | `/geolab:init` | Analyzes the project, presents description/topics/label suggestions; after approval applies repo fixes and starts the automated workflow |
 
@@ -37,6 +37,6 @@ Main entry point. All GitLab operation commands are listed here.
 2. **Work-item-first:** Every meaningful task has a corresponding GitLab work item; duplicates are not created.
 3. **Pipeline monitoring:** Pipelines started by the agent are watched until terminal status.
 4. **Automated workflow:** After `init`, pipeline monitoring, MR creation, and work item advancement proceed without asking the user.
-5. **Approval required:** Deletion, force-push, tag/release creation, publishing to the wiki, push to protected branches, and production deploy always require explicit user approval.
+5. **Approval required:** Deletion, force-push, tag/release creation, publishing to the wiki, push to protected branches, and production deploy always require explicit user approval. Automerge on authorizes merges into the integration branch only.
 
 For more details, see `USAGE.md`.

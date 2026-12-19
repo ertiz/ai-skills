@@ -5,16 +5,15 @@ description: Self-update the GitLab Engineering Operations skill from its GitLab
 
 # /geolab:update — Skill self-update
 
-This command pulls the latest version from `git@gitlab.com:ertiz/gitlab-engineering-operations.git`, updates skill files, and re-creates skill connections for all connected agents.
+Updates the skill checkout to the latest release and refreshes every agent link. Run these steps in the skill directory (`<skill-dir>`, the folder with `SKILL.md`):
 
-## What it does
-
-1. Fetches tags from the remote repository via `git fetch --tags`
-2. Compares the latest tag against current `HEAD`
-3. If a new version exists:
-   - Updates the repository via `git pull` (or checkout to the relevant tag)
-   - Refreshes skill connections via `install.sh --global` (or `--project`)
-4. Reports changes made and new features
+1. **Check the checkout.** `git -C <skill-dir> status --porcelain --untracked-files=no`. Tracked changes: stop and report them; untracked files (`.DS_Store`, `.geolab-install`) do not block.
+2. **Fetch.** `git -C <skill-dir> fetch --tags origin` (the checkout's own remote, SSH or HTTPS).
+3. **Compare.** Latest version tag (`git describe --tags --abbrev=0 origin/main`) against the current one (`git describe --tags --abbrev=0 HEAD`). Same: say it is up to date and stop.
+4. **Update.** On `main`: `git -C <skill-dir> merge --ff-only origin/main`. On another branch (a development checkout, for example `dev`): do not switch; report the new version and ask. Never check out a tag (detached HEAD) and never force anything.
+5. **Relink.** Rerun the installer in the recorded mode: `.geolab-install` says `mode: global` → `bash <skill-dir>/install.sh --global`; `mode: project` with `project: <path>` → `--project <path>`. No record: ask which. The installer also drops links to commands that no longer exist.
+6. **Refresh projects.** For each project the user works in with geolab, run `python3 <skill-dir>/scripts/geolab-workitems.py status --project-dir <project>`; when it reports the instruction block stale, offer `/geolab:workitems:on` there.
+7. **Report** the old and new version, the release notes link (`glab release view <tag>`), and that agents may need a restart to reload the skill.
 
 ## Usage
 
@@ -24,7 +23,5 @@ This command pulls the latest version from `git@gitlab.com:ertiz/gitlab-engineer
 
 ## Notes
 
-- Updates **only the skill repository**; does not touch target project code
-- `glab` authentication is not required — only `git@gitlab.com` SSH access is sufficient
-- After update, agents may need to restart/reload to refresh their skill cache
-- If there are uncommitted changes in the working tree, the update is aborted and the user is notified
+- Touches only the skill checkout and the agent links; never project code.
+- `glab` authentication is not required; `git fetch` access to the checkout's remote is enough.

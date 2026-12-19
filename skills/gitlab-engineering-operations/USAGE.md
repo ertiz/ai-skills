@@ -24,7 +24,7 @@ The `/geolab:*` slash commands are native to Claude Code. In Codex, OpenCode, an
 
 ### /geolab — Main entry
 
-Lists all subcommands. Same as `/geolab:help`.
+Lists all subcommands.
 
 ```
 /geolab
@@ -87,7 +87,7 @@ Configures, inspects, and validates the optional Git workflow strategy. Ten stra
 
 ### /geolab:workitems — Work-item management
 
-In a project where geolab is active (`<project>/.geolab/` exists), agents manage GitLab work items without being asked. This is **on by default**; `.geolab/workitems.md` with `manage: off` turns it off, and a missing file means on. The rules and triggers are in SKILL.md section 3.9.
+In a project where geolab is active (`<project>/.geolab/` exists), agents manage GitLab work items without being asked. This is **on by default**; `.geolab/workitems.md` with `manage: off` turns it off, and a missing file means on. The rules and triggers are in SKILL.md section 3.9. Items are created with labels (a missing label set is proposed once, created on approval). After you approve a plan, the agent builds it with one milestone per phase and asks whether to create each phase's work items now or as each step starts; when management is off, it first asks whether to turn it on (SKILL.md section 3.5).
 
 ```
 /geolab:workitems                              # status, then reconcile this session's work
@@ -110,7 +110,7 @@ With management off, agents do not create, update, or close work items unless as
 
 ### /geolab:wiki — Wiki documentation
 
-In a project where geolab is active, agents keep the GitLab project wiki current. This is **on by default**; `.geolab/wiki.md` with `manage: off` turns it off. After a version tag lands on the default branch, or after the agent closes a milestone, it drafts the pages, opens a local explorer in the browser, and publishes only after you approve. The rules are in SKILL.md section 3.10.
+In a project where geolab is active, agents keep the GitLab project wiki current. This is **on by default**; `.geolab/wiki.md` with `manage: off` turns it off. For a release the agent prepares, it drafts the pages on the release candidate before the merge to the default branch and the tag, so you approve the merge, tag, Release, and wiki together and the pages are published right after the tag. After a version tag made elsewhere, or after the agent closes a milestone, it drafts the pages, opens a local explorer in the browser, and publishes only after you approve. The rules are in SKILL.md section 3.10.
 
 ```
 /geolab:wiki
@@ -128,13 +128,25 @@ A release made outside the session is not noticed automatically; run `/geolab:wi
 
 Controls the release lifecycle. Tag and release creation requires explicit user approval.
 
+Release management is on or off per project. With no setting it follows the workflow: on for strategies with releases built in (`git-flow`, `oneflow`, `release-flow`, `scaled-trunk-based`), off otherwise. Selecting a workflow without releases makes the agent ask whether you want releases anyway. Each release carries its wiki pages: drafted before the merge and tag (wiki on), or offered at that point (wiki off).
+
 ```
 /geolab:release
+/geolab:release on|off [reason]
+```
+
+### /geolab:automerge — Automerge into the integration branch
+
+Off by default. When on, the agent merges the MRs it opens into the workflow's integration branch (for example `develop`) itself: with a pipeline it sets auto-merge and waits for green; without one it merges once the MR's checks pass. MRs into the default branch, release, hotfix, and production branches still need your approval.
+
+```
+/geolab:automerge
+/geolab:automerge on|off [reason]
 ```
 
 ### /geolab:update — Self-update
 
-Pulls the latest version from `git@gitlab.com:ertiz/gitlab-engineering-operations.git`, updates skill files, and re-links all agent connections.
+Fast-forwards the skill checkout to the latest release (from its own remote), reruns the installer in the recorded mode (new commands appear, removed ones are unlinked), and offers to refresh the instruction block in your geolab projects. Uninstall: `./install.sh --uninstall`.
 
 ```
 /geolab:update
@@ -181,6 +193,13 @@ The following always require **user approval**:
 | `scripts/test_geolab_workitems.py` | Offline self-check for the work-item script |
 | `scripts/geolab-wiki.py` | File and git operations behind `/geolab:wiki` (status, on, off, sync, preview, publish) |
 | `scripts/test_geolab_wiki.py` | Offline self-check for the wiki script |
+| `tests/behavior-scenarios.md` | Agent behavior scenarios (labels, plan milestones, release + wiki, closing) with recorded results |
+| `references/*.md` | Detail the skill loads on demand: pipeline watcher format, pipelines, wiki, release, milestones |
+| `scripts/geolab_common.py` | Helpers shared by the scripts (project resolution, state files, flags) |
+| `scripts/geolab-settings.py` | File operations behind `/geolab:release on/off` and `/geolab:automerge` (status, on, off) |
+| `scripts/test_install.py` | Offline self-check for install.sh (links, pruning, uninstall) |
+| `scripts/test_geolab_settings.py` | Offline self-check for the settings script |
+| `commands/geolab-automerge.md` | Automerge command |
 | `commands/geolab-mr.md` | MR command |
 | `commands/geolab-workitems.md` | Work-item status and reconciliation command |
 | `commands/geolab-workitems-list.md` | Work-item listing command with filters |

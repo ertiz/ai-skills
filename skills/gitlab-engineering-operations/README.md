@@ -70,6 +70,12 @@ Global destinations:
 
 Project-scoped discovery locations: `.agents/skills`, `.claude/skills`, `.opencode/skills`, `.gemini/skills`.
 
+The project instruction block (`/geolab:workitems:on`) is written to `AGENTS.md` (read by Codex, Cursor, OpenCode, and most agents) and to `CLAUDE.md` / `GEMINI.md` when the project has them. Gemini CLI reads only `GEMINI.md` by default; to make it read `AGENTS.md` too, add to `.gemini/settings.json`:
+
+```json
+{ "context": { "fileName": ["AGENTS.md", "GEMINI.md"] } }
+```
+
 If a destination already exists as a real file or directory (not a symlink), the installer skips it without overwriting user content. If a symlink already points elsewhere, the installer updates it to this checkout.
 
 ---
@@ -112,6 +118,7 @@ ls -la ~/.agents/skills/gitlab-engineering-operations
 ls -la ~/.claude/skills/gitlab-engineering-operations
 ls -la ~/.config/opencode/skills/gitlab-engineering-operations
 ls -la ~/.gemini/skills/gitlab-engineering-operations
+ls ~/.claude/commands/geolab*.md | wc -l    # one per file in commands/
 ```
 
 Each line should look like:
@@ -126,17 +133,19 @@ Then confirm discovery through the agent's own skill list/help command. Restart 
 
 ## Update and uninstall
 
-Installations are symlinks to this checkout, so pulling updates immediately updates the skill content for linked agents:
+Use `/geolab:update`. By hand: pull, then rerun the installer, because command files are linked one by one and a new or removed command needs the installer to appear or disappear:
 
 ```bash
 cd /path/to/gitlab-engineering-operations
-git pull
+git pull --ff-only && ./install.sh --global   # or: --project /path/to/project
 ```
 
-To uninstall, remove only the relevant symlink — do not use `rm -rf` unless you have confirmed the destination is the symlink created by this installer:
+Then run `/geolab:workitems:on` in each geolab project to refresh its instruction block.
+
+To uninstall, run the installer with `--uninstall` (and `--project PATH` for a project install). It removes only the links that point into this checkout and leaves everything else, including each project's `.geolab/`:
 
 ```bash
-rm ~/.claude/skills/gitlab-engineering-operations
+./install.sh --uninstall
 ```
 
 ---
@@ -174,7 +183,7 @@ On the first meaningful task in a project:
 | `install.sh` | Installer that links the skill via symlink with `--global` or `--project PATH` |
 | `agents/installation-guide.md` | Agent-facing installation procedure |
 | `USAGE.md` | Usage guide for all `/geolab:*` commands |
-| `scripts/` | Pipeline watcher (`geolab-pipeline-watch.py`), workflow configuration tool (`geolab-flow.py`), work-item state tool (`geolab-workitems.py`), wiki tool (`geolab-wiki.py`), and their offline self-checks |
+| `scripts/` | Pipeline watcher (`geolab-pipeline-watch.py`), workflow configuration tool (`geolab-flow.py`), work-item state tool (`geolab-workitems.py`), wiki tool (`geolab-wiki.py`), release/automerge settings (`geolab-settings.py`), shared helpers (`geolab_common.py`), and their offline self-checks (including `test_install.py`) |
 | `commands/` | `/geolab:*` command files (linked into `.claude/commands/` by the installer) |
 | `catalog/` | Git workflow strategy catalog (`workflow-strategies.json`) and HTML diagrams |
 | `.geolab/flow.md` | This repository's own workflow selection |

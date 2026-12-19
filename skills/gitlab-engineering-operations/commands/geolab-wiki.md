@@ -15,14 +15,14 @@ The wiki rules live in section 3.10 of the `gitlab-engineering-operations` skill
 | `/geolab:wiki:on` | Turns wiki management on for this project |
 | `/geolab:wiki:off [reason]` | Turns wiki management off for this project |
 
-Wiki management is **on** in a project where `<project>/.geolab/` exists unless `.geolab/wiki.md` says `manage: off`; a missing file means on. While it is on, agents also propose a wiki update on their own after a version tag lands on the default branch or after they close a milestone.
+Wiki management is **on** in a project where `<project>/.geolab/` exists unless `.geolab/wiki.md` says `manage: off`; a missing file means on. While it is on, agents also draft the pages of every release they prepare before its merge and tag, so the wiki is approved and published with the release (SKILL.md section 3.10, "Releases you make"), and propose an update after a version tag made elsewhere or after they close a milestone.
 
 ## What to do
 
 1. Run `python3 <skill-dir>/scripts/geolab-wiki.py status` and report the result. Check that the project's wiki is enabled (`glab api projects/:id`, field `wiki_access_level`); if it is disabled, say so and stop.
 2. Run `python3 <skill-dir>/scripts/geolab-wiki.py sync`. The first time it only previews the clone (`.geolab/wiki/`) and the ignore entries it would create: show that, and after the user confirms repeat with `--write`.
 3. Compare the project's version tags with the `Releases/*` pages in the clone. Report which releases have no page. Draft the latest missing one; list older ones and ask which to backfill.
-4. Write the pages under `.geolab/wiki/` following the layout and content rules of section 3.10.
+4. Write the pages under `.geolab/wiki/` following the layout and content rules in `references/wiki.md` (SKILL.md section 3.10).
 5. Run `python3 <skill-dir>/scripts/geolab-wiki.py preview --open --title "<version>"`. The explorer opens in the browser; give its path as well.
 6. Ask for approval: name the pages created, changed, and deleted, the wiki URL, and whether the project is public.
 7. Edits requested: change the files and go back to step 5. Approved: run `python3 <skill-dir>/scripts/geolab-wiki.py publish -m "<message>"` (the first publish to an empty wiki also needs `--branch <name>`; confirm the name with the user).

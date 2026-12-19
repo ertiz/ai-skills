@@ -57,7 +57,8 @@
         "Limit how long a release branch lives.",
         "Verify the same fix is ported back to develop."
       ],
-      "diagram_file": "diagrams/git-flow.html"
+      "diagram_file": "diagrams/git-flow.html",
+      "releases": true
     },
     {
       "id": "github-flow",
@@ -102,7 +103,8 @@
         "Define feature flag usage and rollback procedure.",
         "Keep deploy authority separate from MR merge authority."
       ],
-      "diagram_file": "diagrams/github-flow.html"
+      "diagram_file": "diagrams/github-flow.html",
+      "releases": false
     },
     {
       "id": "gitlab-flow",
@@ -146,7 +148,8 @@
         "Document the promotion order and rollback path.",
         "Avoid using the GitLab Flow name with unclear rules."
       ],
-      "diagram_file": "diagrams/gitlab-flow.html"
+      "diagram_file": "diagrams/gitlab-flow.html",
+      "releases": false
     },
     {
       "id": "trunk-based",
@@ -192,7 +195,8 @@
         "Open feature flag lifecycle and cleanup tasks.",
         "Prioritize repair over new work when trunk breaks."
       ],
-      "diagram_file": "diagrams/trunk-based.html"
+      "diagram_file": "diagrams/trunk-based.html",
+      "releases": false
     },
     {
       "id": "feature-branch",
@@ -237,7 +241,8 @@
         "Document target branch and merge method in CONTRIBUTING/AGENTS instructions.",
         "Do not treat release/deploy steps as an automatic part of this model."
       ],
-      "diagram_file": "diagrams/feature-branch.html"
+      "diagram_file": "diagrams/feature-branch.html",
+      "releases": false
     },
     {
       "id": "forking",
@@ -284,7 +289,8 @@
         "Document upstream sync and conflict resolution.",
         "Evaluate secret exposure risk in untrusted fork pipelines."
       ],
-      "diagram_file": "diagrams/forking-workflow.html"
+      "diagram_file": "diagrams/forking-workflow.html",
+      "releases": false
     },
     {
       "id": "oneflow",
@@ -329,7 +335,8 @@
         "Define hotfix and multi-release-line policy separately.",
         "Do not confuse the model with Git Flow."
       ],
-      "diagram_file": "diagrams/oneflow.html"
+      "diagram_file": "diagrams/oneflow.html",
+      "releases": true
     },
     {
       "id": "release-flow",
@@ -375,7 +382,8 @@
         "Define fix backport/forward-port policy.",
         "Clearly record which branch supports which release."
       ],
-      "diagram_file": "diagrams/release-flow.html"
+      "diagram_file": "diagrams/release-flow.html",
+      "releases": true
     },
     {
       "id": "environment-branching",
@@ -419,7 +427,8 @@
         "Regularly check environment branch drift.",
         "Put an explicit authority/approval gate for production promotion."
       ],
-      "diagram_file": "diagrams/environment-branching.html"
+      "diagram_file": "diagrams/environment-branching.html",
+      "releases": false
     },
     {
       "id": "scaled-trunk-based",
@@ -466,7 +475,8 @@
         "Define service/team ownership via CODEOWNERS and catalogs.",
         "Document the release train as a process separate from the branch model."
       ],
-      "diagram_file": "diagrams/scaled-trunk-based.html"
+      "diagram_file": "diagrams/scaled-trunk-based.html",
+      "releases": true
     }
   ]
 }

@@ -14,8 +14,8 @@ Watches CI pipelines started by the agent until terminal status; triages failure
 - Lists every pipeline for the full commit SHA (a push to a branch with an open MR starts two: `push` and `merge_request_event`) and pins each by its numeric ID — never "the MR's latest pipeline"
 - Monitors each pipeline separately and reports each one the moment it reaches a terminal status (success / failed / canceled / skipped); never one combined wait
 - Picks the monitor by CI shape:
-  - no `trigger:` jobs: `glab ci status --wait` is enough
-  - `trigger:` jobs (parent/child or multi-project), or unsure: start `python3 <skill-dir>/scripts/geolab-pipeline-watch.py <pipeline-id> --session <your-session-id> [-R group/project]` as a background process, because `glab ci status` shows only the parent's own jobs. It streams JSON Lines events (`snapshot`, `failure`, `finished`; format in SKILL.md section 5.5); start triage on the first `failure` event instead of waiting for the end
+  - no `trigger:` jobs: `glab ci status --wait --pipeline-id <id>` is enough (without `--pipeline-id` it follows the branch's latest pipeline)
+  - `trigger:` jobs (parent/child or multi-project), or unsure: start `python3 <skill-dir>/scripts/geolab-pipeline-watch.py <pipeline-id> --session <your-session-id> [-R group/project]` as a background process, because `glab ci status` shows only the parent's own jobs. It streams JSON Lines events (`snapshot`, `failure`, `finished`; format in `references/pipeline-watcher.md`); start triage on the first `failure` event instead of waiting for the end. An agent that cannot get a background process's output tells the user and runs it in the foreground with `GEOLAB_TIMEOUT_SECONDS` set, or checks at its own checkpoints (SKILL.md section 5.5)
 - Reads bridges and downstream pipeline jobs, descending into nested downstream pipelines
 - When a downstream pipeline could not be created (`downstream_pipeline_creation_failed`, "yaml invalid"), reads the configuration error from GraphQL `errorMessages`
 - Extracts failed jobs, their stages, and log summaries; reports canceled and skipped separately from failed

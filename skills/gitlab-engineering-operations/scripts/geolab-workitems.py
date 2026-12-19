@@ -28,6 +28,8 @@ import os
 import re
 import subprocess
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from geolab_common import Refused, frontmatter, manage, one_line, project_dir, read, split_flags, with_body  # noqa: E402
 
 START, END = "<!-- geolab:workitems:start -->", "<!-- geolab:workitems:end -->"
 BLOCK_RE = re.compile(re.escape(START) + r".*?" + re.escape(END), re.S)
@@ -40,7 +42,11 @@ Work-item management: **on** (state: `.geolab/workitems.md`; change it with
 `/geolab:workitems:on` and `/geolab:workitems:off`).
 
 Agents working in this repository manage GitLab work items without being asked. Load the
-`gitlab-engineering-operations` skill and follow its section 3.9. The short form:
+`gitlab-engineering-operations` skill (also called geolab; its `SKILL.md` is installed under
+`~/.agents/skills/`, `~/.claude/skills/`, or this project's `.agents/skills/`) and follow its
+section 3.9. A `/geolab:<name>` command is the file `commands/geolab-<name>.md` next to
+`SKILL.md` (colons become dashes); agents without slash commands read and follow that file.
+The short form:
 
 - Before work: search open work items, reuse one or create one, link the MR with `Closes #n`.
 - Every review or audit finding, deferred task, and decision left to the user becomes a work item.
@@ -53,15 +59,30 @@ Agents working in this repository manage GitLab work items without being asked. 
   the release); if nothing says, ask.
 - Never close an item with an unticked acceptance-criteria box unless that criterion was
   formally descoped.
-- In review / blocked: use the project's status or label (`## Status mapping`); if there is
-  none, comment instead of creating a label.
+- In progress: assign yourself and comment the branch. In review / blocked: use the project's
+  status or label (`## Status mapping`); if there is none, comment instead of creating a label.
+- Release: one approval, after the preview, for the merge to the default branch, the tag, the
+  Release record, and the wiki, even when the user ran `/geolab:release`.
 - Pipeline failure: new root cause, new item; known root cause, comment on the existing item.
-- Plan documents: map each step to a work item.
+- Labels: before the first create, read the project's labels. Give every item a type label (and
+  area/priority when clear). No usable set: before the first item, propose a minimal one and wait;
+  create the labels on approval, then the item with them; record the answer in `## Labels` of
+  `.geolab/workitems.md`.
+- Plan approved: say it will be built with milestones, one per phase, and ask whether to create
+  every phase's work items now or each one as its step starts (section 3.5). Plan documents: map
+  each step to a work item.
 - Subagents report findings; the parent agent files them.
 - End each round of work with a reconciliation line: opened, updated, closed, pending.
-- Version tag on the default branch, or a milestone you closed: unless `.geolab/wiki.md` says
-  `manage: off`, draft the wiki update, open the preview, and ask before publishing
-  (section 3.10, `scripts/geolab-wiki.py`).
+- Release you prepare: unless `.geolab/wiki.md` says `manage: off`, draft the wiki pages on the
+  release candidate before the merge to the default branch and the tag, preview them, and ask
+  one approval for merge, tag, Release, and wiki; publish right after the tag (section 3.10,
+  `scripts/geolab-wiki.py`).
+  Wiki off: ask at that point whether to create the pages. A version tag made elsewhere, or a
+  milestone you closed: draft the wiki update, preview, ask before publishing.
+- Releases and automerge: read `scripts/geolab-settings.py status` (skill directory). Release
+  on: propose a release when a milestone's scope is merged. Automerge on: merge MRs into the
+  integration branch yourself (`--auto-merge` with a pipeline, at once without one); never the
+  default branch. After a flow change, act on `releases built in` (section 12).
 - Without asking: create, comment, label, assign to yourself, link, set an existing milestone,
   change status, tick a met acceptance-criteria box, close what your own merged MR completes.
   Ask first: closing or reopening items someone else opened, deleting, any other edit of another
@@ -75,9 +96,17 @@ BLOCK_OFF = f"""{START}
 Work-item management: **off** (state: `.geolab/workitems.md`; change it with
 `/geolab:workitems:on` and `/geolab:workitems:off`).
 
+The rules are in the `gitlab-engineering-operations` skill (geolab; `SKILL.md` under
+`~/.agents/skills/`, `~/.claude/skills/`, or `.agents/skills/`); `/geolab:<name>` is the file
+`commands/geolab-<name>.md` there.
+
 Agents working in this repository do not create, update, or close GitLab work items unless
 the user asks for it in the current task. They may read work items, and they list in their
 final report what they would otherwise have filed.
+
+When the user approves a plan, ask whether to turn work items on (`/geolab:workitems:on`) and
+track its phases as milestones; if yes, follow section 3.5 of the `gitlab-engineering-operations`
+skill (work items for every phase now, or as each step starts).
 {END}"""
 
 STATE_TEMPLATE = """---
@@ -102,6 +131,7 @@ deferred: label=ertelenen-bulgu
 ## Status mapping
 
 <!-- Optional. Labels this project uses for work-item states, one per line, for example:
+in-progress: label=devam-ediyor
 in-review: label=incelemede
 blocked: label=engelli
 Without a mapping or a matching label, agents comment instead of creating a label.
@@ -115,43 +145,14 @@ non-default-merge: close       (the merge completes it; the agent closes it by h
 non-default-merge: keep-open   (it stays open until the release reaches the default branch)
 An item's own closing rule always comes first.
 -->
+
+## Labels
+
+<!-- Written by the agent when the project had no usable label set and it proposed one:
+labels: created    (the user approved; agents label every item they create)
+labels: declined   (agents create items without labels and do not ask again)
+-->
 """
-
-
-class Refused(Exception):
-    pass
-
-
-def project_dir(opt):
-    if opt:
-        return os.path.abspath(opt)
-    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    if r.returncode != 0:
-        raise Refused("not inside a git repository; pass --project-dir DIR")
-    return r.stdout.strip()
-
-
-def read(path):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return f.read()
-    except OSError:
-        return None
-
-
-def frontmatter(text):
-    """Key/value pairs of the leading `---` block; {} when there is none."""
-    out = {}
-    lines = (text or "").splitlines()
-    if lines[:1] != ["---"]:
-        return out
-    for line in lines[1:]:
-        if line == "---":
-            break
-        key, sep, value = line.partition(":")
-        if sep:
-            out[key.strip()] = value.strip()
-    return out
 
 
 def state(pdir):
@@ -159,31 +160,34 @@ def state(pdir):
     fm = frontmatter(read(os.path.join(pdir, ".geolab", "workitems.md")))
     if not fm:
         return "on", "default, no .geolab/workitems.md", ""
-    mode = "off" if fm.get("manage", "").lower() == "off" else "on"
-    return mode, ".geolab/workitems.md", fm.get("reason", "")
+    return manage(fm) or "on", ".geolab/workitems.md", fm.get("reason", "")
 
 
 def new_state(old, mode, reason):
     """State file text: only the frontmatter is rewritten, so the filter mapping survives."""
-    reason_line = f"reason: {' '.join(reason.split())}\n" if reason and mode == "off" else ""
-    head = STATE_TEMPLATE.format(mode=mode, date=datetime.date.today().isoformat(), reason=reason_line)
-    if old and old.startswith("---\n") and "\n---\n" in old[4:]:
-        return head.split("\n---\n", 1)[0] + "\n---\n" + old[4:].split("\n---\n", 1)[1]
-    return head
+    reason_line = f"reason: {one_line(reason)}\n" if one_line(reason) and mode == "off" else ""
+    return with_body(old, STATE_TEMPLATE.format(mode=mode, date=datetime.date.today().isoformat(),
+                                                reason=reason_line))
 
 
 def with_block(text, block):
     """Instruction file text with exactly one block; text outside the markers is untouched."""
     if text is None:
         return block + "\n"
+    starts, ends = text.count(START), text.count(END)
+    if (starts, ends) not in ((0, 0), (1, 1)) or (starts and text.index(START) > text.index(END)):
+        # A lone or repeated marker would make the replacement swallow the user's text.
+        raise Refused(f"the instruction file has {starts} start and {ends} end markers; "
+                      "fix them by hand (exactly one of each, start first), then run again")
     if BLOCK_RE.search(text):
         return BLOCK_RE.sub(lambda _: block, text, count=1)
     return text.rstrip("\n") + ("\n\n" if text.strip() else "") + block + "\n"
 
 
 def instruction_files(pdir):
-    found = [f for f in INSTRUCTION_FILES if os.path.exists(os.path.join(pdir, f))]
-    return found or ["AGENTS.md"]
+    """AGENTS.md always (Codex, Cursor, and most agents read it), plus CLAUDE.md / GEMINI.md
+    when the project has them."""
+    return ["AGENTS.md"] + [f for f in INSTRUCTION_FILES[1:] if os.path.exists(os.path.join(pdir, f))]
 
 
 def cmd_status(a):
@@ -230,20 +234,9 @@ def cmd_switch(a):
 
 
 def main(argv):
-    a = {"project_dir": None, "write": False, "reason": ""}
-    rest, it = [], iter(argv)
-    for x in it:
-        if x in ("--project-dir", "--reason"):
-            value = next(it, None)
-            if value is None:
-                rest.append(None)
-            a[x[2:].replace("-", "_")] = value
-        elif x.startswith("--reason="):
-            a["reason"] = x.split("=", 1)[1]
-        elif x == "--write":
-            a["write"] = True
-        else:
-            rest.append(x)
+    flags, rest = split_flags(argv, ("--project-dir", "--reason"), ("--write",))
+    a = {"project_dir": flags.get("--project-dir"), "write": flags.get("--write", False),
+         "reason": flags.get("--reason") or ""}
     if len(rest) != 1 or rest[0] not in ("status", "on", "off"):
         print(__doc__, file=sys.stderr)
         return 2

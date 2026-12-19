@@ -23,6 +23,8 @@ import json
 import os
 import subprocess
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from geolab_common import Refused, frontmatter, project_dir, read  # noqa: E402
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 CATALOG = os.path.join(SKILL_DIR, "catalog", "workflow-strategies.json")
@@ -33,10 +35,6 @@ FIELDS = ["id", "name", "category", "maturity", "description", "advantages", "di
           "working_principles", "linear_flow", "best_for", "watch_out", "diagram_file"]
 # Pre-0.2.0 locations; reported by `status`, never written.
 LEGACY = {"project": ".claude/flow/geolab-project.md", "global": "~/.claude/flow/geolab-global.md"}
-
-
-class Refused(Exception):
-    pass
 
 
 def load_catalog():
@@ -52,6 +50,8 @@ def catalog_problems(cat):
     if ids != EXPECTED_IDS:
         problems.append(f"strategy ids are {ids}, expected {EXPECTED_IDS}")
     for s in cat.get("strategies", []):
+        if not isinstance(s.get("releases"), bool):
+            problems.append(f"{s.get('id')}: `releases` must be true or false")
         missing = [k for k in FIELDS if not s.get(k)]
         if missing:
             problems.append(f"{s.get('id')}: missing {missing}")
@@ -69,15 +69,6 @@ def strategy(cat, sid):
         if s["id"] == sid:
             return s
     raise Refused(f"unknown strategy '{sid}'. Valid: {', '.join(x['id'] for x in cat['strategies'])}")
-
-
-def project_dir(opt):
-    if opt:
-        return os.path.abspath(opt)
-    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    if r.returncode != 0:
-        raise Refused("not inside a git repository; pass --project-dir DIR")
-    return r.stdout.strip()
 
 
 def config_path(scope, pdir=None):
@@ -143,13 +134,12 @@ Diagram: `catalog/{s['diagram_file']}` in the skill directory.
 
 def read_id(path):
     """Strategy id of a config file: frontmatter `id:`, else first `code` word (hand-written files)."""
-    try:
-        text = open(path, encoding="utf-8").read()
-    except OSError:
+    text = read(path)
+    if text is None:
         return None
-    for line in text.splitlines():
-        if line.startswith("id:"):
-            return line[3:].strip()
+    fm = frontmatter(text)
+    if fm.get("id"):
+        return fm["id"]
     for sid in EXPECTED_IDS:
         if f"`{sid}`" in text:
             return sid
@@ -215,6 +205,8 @@ def cmd_set(cat, a):
     with open(path, "w", encoding="utf-8") as f:
         f.write(body)
     print(f"wrote {path} ({s['id']}, {a['scope']})")
+    # The agent acts on this line: section 12 "Releases and the workflow".
+    print(f"releases built in: {'yes' if s['releases'] else 'no'}")
 
 
 def cmd_unset(cat, a):
@@ -250,8 +242,8 @@ def main(argv):
             if a["scope"]:
                 rest.append(None)  # both scopes given -> usage error below
             a["scope"] = x[2:]
-        elif x == "--project-dir":
-            a["project_dir"] = next(it, None)
+        elif x == "--project-dir" or x.startswith("--project-dir="):
+            a["project_dir"] = x.split("=", 1)[1] if "=" in x else next(it, None)
             if a["project_dir"] is None:
                 rest.append(None)
         elif x in ("--write", "--force", "--open"):

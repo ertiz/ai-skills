@@ -37,10 +37,13 @@ import hashlib
 import html
 import json
 import os
+import re
 import subprocess
 import sys
 import webbrowser
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from geolab_common import Refused, frontmatter, manage, one_line, project_dir, read, split_flags, with_body  # noqa: E402
 
 IGNORE_LINES = ("wiki/", "wiki-preview.html")
 
@@ -56,46 +59,10 @@ State of wiki management for this project. Change it with `/geolab:wiki:on` and
 """
 
 
-class Refused(Exception):
-    pass
-
-
-def project_dir(opt):
-    if opt:
-        return os.path.abspath(opt)
-    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    if r.returncode != 0:
-        raise Refused("not inside a git repository; pass --project-dir DIR")
-    return r.stdout.strip()
-
-
-def read(path):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return f.read()
-    except OSError:
-        return None
-
-
-def frontmatter(text):
-    """Key/value pairs of the leading `---` block; {} when there is none."""
-    out = {}
-    lines = (text or "").splitlines()
-    if lines[:1] != ["---"]:
-        return out
-    for line in lines[1:]:
-        if line == "---":
-            break
-        key, sep, value = line.partition(":")
-        if sep:
-            out[key.strip()] = value.strip()
-    return out
-
-
 def git(cwd, *args):
     # LC_ALL=C: decisions use exit codes and porcelain output, never translated messages.
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
-                          env=dict(os.environ, LC_ALL="C"))
+                          errors="replace", env=dict(os.environ, LC_ALL="C"))
 
 
 def wiki_dir(pdir):
@@ -107,8 +74,7 @@ def state(pdir):
     fm = frontmatter(read(os.path.join(pdir, ".geolab", "wiki.md")))
     if not fm:
         return "on", "default, no .geolab/wiki.md", ""
-    mode = "off" if fm.get("manage", "").lower() == "off" else "on"
-    return mode, ".geolab/wiki.md", fm.get("reason", "")
+    return manage(fm) or "on", ".geolab/wiki.md", fm.get("reason", "")
 
 
 def cmd_status(a):
@@ -154,6 +120,7 @@ def require_reviewable(wdir):
     if git(wdir, "ls-files", "-u").stdout.strip():
         raise Refused(f"unresolved sync conflict in {wdir}; resolve the conflict markers there first "
                       "(your drafts are in the files or in `git stash list`)")
+    ensure_exclude(wdir)
 
 
 def wiki_remote(pdir, override):
@@ -164,8 +131,27 @@ def wiki_remote(pdir, override):
     r = git(pdir, "remote", "get-url", "origin") if os.path.isdir(pdir) else None
     if r is None or r.returncode != 0 or not r.stdout.strip():
         raise Refused("the project has no `origin` remote; pass --remote URL of the wiki repository")
-    url = r.stdout.strip()
-    return (url[:-4] if url.endswith(".git") else url.rstrip("/")) + ".wiki.git"
+    url = r.stdout.strip().rstrip("/")
+    return (url[:-4] if url.endswith(".git") else url) + ".wiki.git"
+
+
+def redact(url):
+    """URL safe to print: credentials in it are masked."""
+    return re.sub(r"(://)[^/@]+@", r"\1***@", url)
+
+
+# Editor and OS litter never belongs in the wiki; `add -A` would publish it.
+EXCLUDE_LINES = [".DS_Store", "Thumbs.db", "*.swp", "*~", ".#*"]
+
+
+def ensure_exclude(wdir):
+    path = os.path.join(wdir, ".git", "info", "exclude")
+    have = (read(path) or "").splitlines()
+    missing = [line for line in EXCLUDE_LINES if line not in have]
+    if missing:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(have + missing) + "\n")
 
 
 def changes(wdir):
@@ -174,7 +160,8 @@ def changes(wdir):
     found = []
     for entry in filter(None, out.split("\0")):
         xy, path = entry[:2], entry[3:]
-        kind = "new" if xy == "??" or "A" in xy else "deleted" if "D" in xy else "changed"
+        # D first: `AD` (staged new, then removed) is gone from disk.
+        kind = "deleted" if "D" in xy else "new" if xy == "??" or "A" in xy else "changed"
         found.append((kind, path))
     return sorted(found, key=lambda c: c[1])
 
@@ -182,7 +169,7 @@ def changes(wdir):
 def remote_has_refs(wdir):
     r = git(wdir, "ls-remote", "--heads", "origin")
     if r.returncode != 0:
-        raise Refused(f"cannot reach the wiki remote: {r.stderr.strip()}")
+        raise Refused(f"cannot reach the wiki remote: {redact(r.stderr.strip())}")
     return bool(r.stdout.strip())
 
 
@@ -195,7 +182,7 @@ def cmd_sync(a):
     if (missing or not has_clone(wdir)) and not a["write"]:
         print("PREVIEW ONLY. Would:", file=sys.stderr)
         if not has_clone(wdir):
-            print(f"  clone {remote}\n     to {wdir}", file=sys.stderr)
+            print(f"  clone {redact(remote)}\n     to {wdir}", file=sys.stderr)
         if missing:
             print(f"  add to {ipath}: {', '.join(missing)}", file=sys.stderr)
         print("Nothing written. After the user confirms, repeat with --write.", file=sys.stderr)
@@ -206,10 +193,10 @@ def cmd_sync(a):
             f.write("\n".join(have + missing) + "\n")
         print(f"wrote {ipath}")
     if not has_clone(wdir):
-        r = git(pdir, "clone", "-q", remote, wdir)
+        r = git(pdir, "clone", "-q", "--", remote, wdir)
         if r.returncode != 0:
-            raise Refused(f"cannot clone {remote}: {r.stderr.strip()}")
-        print(f"cloned {remote} to {wdir}")
+            raise Refused(f"cannot clone {redact(remote)}: {redact(r.stderr.strip())}")
+        print(f"cloned {redact(remote)} to {wdir}")
     elif remote_has_refs(wdir):
         r = git(wdir, "pull", "-q", "--rebase", "--autostash")
         # A failed autostash re-apply exits 0; unmerged entries are the reliable signal.
@@ -226,8 +213,9 @@ def cmd_switch(a):
     pdir = project_dir(a["project_dir"])
     mode = a["cmd"]
     spath = os.path.join(pdir, ".geolab", "wiki.md")
-    reason = f"reason: {' '.join(a['reason'].split())}\n" if a["reason"] and mode == "off" else ""
-    text = STATE_TEMPLATE.format(mode=mode, date=datetime.date.today().isoformat(), reason=reason)
+    reason = f"reason: {one_line(a['reason'])}\n" if one_line(a["reason"]) and mode == "off" else ""
+    text = with_body(read(spath), STATE_TEMPLATE.format(mode=mode, date=datetime.date.today().isoformat(),
+                                                         reason=reason))
     if not a["write"]:
         print(f"PREVIEW ONLY. Would set wiki management {mode} and write:", file=sys.stderr)
         print(f"  {spath}" + ("" if os.path.exists(spath) else " (new)"), file=sys.stderr)
@@ -245,8 +233,11 @@ def fingerprint(wdir):
     for kind, path in changes(wdir):
         h.update(f"{kind}\0{path}\0".encode())
         if kind != "deleted":
-            with open(os.path.join(wdir, path), "rb") as f:
-                h.update(f.read())
+            try:
+                with open(os.path.join(wdir, path), "rb") as f:
+                    h.update(f.read())
+            except OSError:
+                h.update(b"\1unreadable")
         h.update(b"\0")
     return h.hexdigest()
 
@@ -334,6 +325,9 @@ def cmd_publish(a):
     if (read(fpath) or "").strip() != fingerprint(wdir):
         raise Refused("drafts changed since the last preview; run preview again")
     branch = git(wdir, "symbolic-ref", "--short", "HEAD").stdout.strip()
+    if not branch:
+        raise Refused(f"the wiki clone in {wdir} is in detached HEAD; check out its branch "
+                      "(git -C <clone> checkout <branch>), your drafts stay as they are")
     if not remote_has_refs(wdir):
         # An empty wiki advertises no branch; a wrong guess publishes pages GitLab never shows.
         if not a["branch"]:
@@ -465,21 +459,10 @@ BOOL_FLAGS = ("--write", "--open", "--no-render")
 
 
 def main(argv):
+    flags, rest = split_flags(argv, VALUE_FLAGS, BOOL_FLAGS)
     a = {"project_dir": None, "reason": "", "remote": None, "title": "", "branch": "", "m": "",
-         "write": False,
-         "open": False, "no_render": False}
-    rest, it = [], iter(argv)
-    for x in it:
-        name, eq, inline = x.partition("=")
-        if name in VALUE_FLAGS:
-            value = inline if eq else next(it, None)
-            if value is None:
-                rest.append(None)
-            a[name.lstrip("-").replace("-", "_")] = value
-        elif x in BOOL_FLAGS:
-            a[x.lstrip("-").replace("-", "_")] = True
-        else:
-            rest.append(x)
+         "write": False, "open": False, "no_render": False}
+    a.update({k.lstrip("-").replace("-", "_"): v for k, v in flags.items()})
     if len(rest) != 1 or rest[0] not in COMMANDS or (rest[0] == "publish" and not a["m"]):
         print(__doc__, file=sys.stderr)
         return 2

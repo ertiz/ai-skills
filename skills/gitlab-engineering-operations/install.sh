@@ -6,6 +6,9 @@ SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_FILE="${SOURCE_DIR}/SKILL.md"
 MODE="global"
 PROJECT_DIR=""
+UNINSTALL=0
+WINDOWS=0
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) WINDOWS=1 ;; esac
 
 usage() {
   cat <<'EOF'
@@ -14,6 +17,7 @@ GitLab Engineering Operations skill installer
 Usage:
   ./install.sh [--global]
   ./install.sh --project /absolute/path/to/project
+  ./install.sh --uninstall [--global | --project /absolute/path/to/project]
   ./install.sh --help
 
 Modes:
@@ -21,7 +25,10 @@ Modes:
   --project PATH       Install in one project for supported coding agents.
 
 The skill is linked to this repository. Keep this checkout in a stable location.
-Command files under commands/ are linked into the target's .claude/commands/.
+Command files under commands/ are linked into the target's .claude/commands/; links to
+command files that no longer exist are removed. The mode used is recorded in
+.geolab-install (in this checkout) so /geolab:update can rerun it. --uninstall removes
+only links that point into this checkout.
 No glab authentication or GitLab project settings are changed.
 EOF
 }
@@ -37,6 +44,10 @@ while [[ $# -gt 0 ]]; do
       MODE="project"
       PROJECT_DIR="$2"
       shift 2
+      ;;
+    --uninstall)
+      UNINSTALL=1
+      shift
       ;;
     --help|-h)
       usage
@@ -61,6 +72,12 @@ link_skill() {
   mkdir -p "$(dirname "$target")"
 
   if [[ -e "$target" && ! -L "$target" ]]; then
+    # Without symlink support, Git Bash copies; a copy of this skill is refreshed, anything else kept.
+    if [[ "$WINDOWS" == 1 && -f "$target/SKILL.md" ]] && grep -q "^name: ${SKILL_NAME}$" "$target/SKILL.md"; then
+      rm -rf "$target" && cp -R "$source" "$target"
+      echo "COPY: $target refreshed (no symlink support; set MSYS=winsymlinks:nativestrict to link)"
+      return 0
+    fi
     echo "SKIP: $target exists and is not a symlink. No files were overwritten."
     return 0
   fi
@@ -91,6 +108,11 @@ link_command() {
   mkdir -p "$2"
 
   if [[ -e "$target" && ! -L "$target" ]]; then
+    if [[ "$WINDOWS" == 1 ]] && grep -q "^name: geolab" "$target"; then
+      cp "$cmd_file" "$target"
+      echo "COPY: $target refreshed"
+      return 0
+    fi
     echo "SKIP: $target exists and is not a symlink. No files were overwritten."
     return 0
   fi
@@ -108,11 +130,58 @@ link_command() {
   echo "LINK: $target -> $cmd_file"
 }
 
+# Links into this checkout's commands/ whose file is gone (renamed or removed command).
+prune_commands() {
+  local dir="$1" link dest
+  [[ -d "$dir" ]] || return 0
+  for link in "$dir"/geolab*.md; do
+    [[ -L "$link" ]] || continue
+    dest="$(readlink "$link" || true)"
+    if [[ "$dest" == "${SOURCE_DIR}/commands/"* && ! -e "$dest" ]]; then
+      rm "$link" && echo "DROP: $link (command no longer exists)"
+    fi
+  done
+}
+
+# Remove only symlinks that point into this checkout.
+unlink_into_source() {
+  local path="$1" dest
+  [[ -L "$path" ]] || return 0
+  dest="$(readlink "$path" || true)"
+  if [[ "$dest" == "$SOURCE_DIR" || "$dest" == "${SOURCE_DIR}/"* ]]; then
+    rm "$path" && echo "UNLINK: $path"
+  fi
+}
+
+skill_targets() {
+  local base="$1"
+  if [[ "$MODE" == "global" ]]; then
+    echo "${base}/.agents/skills/${SKILL_NAME}" "${base}/.claude/skills/${SKILL_NAME}" \
+      "${base}/.config/opencode/skills/${SKILL_NAME}" "${base}/.gemini/skills/${SKILL_NAME}"
+  else
+    echo "${base}/.agents/skills/${SKILL_NAME}" "${base}/.claude/skills/${SKILL_NAME}" \
+      "${base}/.opencode/skills/${SKILL_NAME}" "${base}/.gemini/skills/${SKILL_NAME}"
+  fi
+}
+
+if [[ "$UNINSTALL" == 1 ]]; then
+  base="$HOME"
+  if [[ "$MODE" == "project" ]]; then
+    [[ -d "$PROJECT_DIR" ]] || { echo "ERROR: project directory does not exist: $PROJECT_DIR" >&2; exit 2; }
+    base="$(cd "$PROJECT_DIR" && pwd)"
+  fi
+  for t in $(skill_targets "$base"); do unlink_into_source "$t"; done
+  for l in "${base}/.claude/commands"/geolab*.md; do unlink_into_source "$l"; done
+  echo "Uninstalled (${MODE}). Other files were left alone; project .geolab/ folders are untouched."
+  exit 0
+fi
+
 link_commands() {
   local commands_dir="$1"
   if [[ ! -d "${SOURCE_DIR}/commands" ]]; then
     return 0
   fi
+  prune_commands "$commands_dir"
   for cmd_file in "${SOURCE_DIR}/commands"/*; do
     [[ -f "$cmd_file" ]] || continue
     link_command "$cmd_file" "$commands_dir"
@@ -161,6 +230,13 @@ else
   echo
   echo "Project-local installation finished for: ${PROJECT_DIR}"
   echo "The skill remains linked to: ${SOURCE_DIR}"
+fi
+
+# /geolab:update reruns the installer in the mode recorded here.
+if [[ "$MODE" == "project" ]]; then
+  printf 'mode: project\nproject: %s\n' "$PROJECT_DIR" > "${SOURCE_DIR}/.geolab-install"
+else
+  printf 'mode: global\n' > "${SOURCE_DIR}/.geolab-install"
 fi
 
 # Optional, offered once: pick a Git workflow strategy. Never selects one by itself.
